@@ -37,6 +37,9 @@
 #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 
+// SoH: "Play as Ganondorf": a shot of the mod's own over a cutscene (GanondorfVillainLink.cpp)
+s32 GdfVillain_HoldsCamera(void);
+
 u16 D_8011E1C0 = 0;
 u16 D_8011E1C4 = 0;
 
@@ -1435,8 +1438,12 @@ size_t Cutscene_Command_CameraPositions(PlayState* play, CutsceneContext* csCtx,
             csCtx->unk_18 = cmdBase->startFrame;
             if (D_8015FCC8 != 0) {
                 Play_CameraChangeSetting(play, csCtx->unk_14, CAM_SET_CS_0);
-                Play_ChangeCameraStatus(play, D_8015FCC6, CAM_STAT_WAIT);
-                Play_ChangeCameraStatus(play, csCtx->unk_14, CAM_STAT_ACTIVE);
+                // SoH: "Play as Ganondorf": not while a shot of the mod's own holds the screen (a cutscene's own camera
+                // waits under it, its next shot set up as usual)
+                if (!GdfVillain_HoldsCamera()) {
+                    Play_ChangeCameraStatus(play, D_8015FCC6, CAM_STAT_WAIT);
+                    Play_ChangeCameraStatus(play, csCtx->unk_14, CAM_STAT_ACTIVE);
+                }
                 Camera_ResetAnim(Play_GetCamera(play, csCtx->unk_14));
                 Camera_SetCSParams(Play_GetCamera(play, csCtx->unk_14), csCtx->cameraFocus, csCtx->cameraPosition,
                                    GET_PLAYER(play), relativeToLink);
@@ -1472,8 +1479,12 @@ size_t Cutscene_Command_CameraFocus(PlayState* play, CutsceneContext* csCtx, u8*
             D_8015FCC0 = cmdBase->startFrame;
             if (D_8015FCC8 != 0) {
                 Play_CameraChangeSetting(play, csCtx->unk_14, CAM_SET_CS_0);
-                Play_ChangeCameraStatus(play, D_8015FCC6, CAM_STAT_WAIT);
-                Play_ChangeCameraStatus(play, csCtx->unk_14, CAM_STAT_ACTIVE);
+                // SoH: "Play as Ganondorf": not while a shot of the mod's own holds the screen (a cutscene's own camera
+                // waits under it, its next shot set up as usual)
+                if (!GdfVillain_HoldsCamera()) {
+                    Play_ChangeCameraStatus(play, D_8015FCC6, CAM_STAT_WAIT);
+                    Play_ChangeCameraStatus(play, csCtx->unk_14, CAM_STAT_ACTIVE);
+                }
                 Camera_ResetAnim(Play_GetCamera(play, csCtx->unk_14));
                 Camera_SetCSParams(Play_GetCamera(play, csCtx->unk_14), csCtx->cameraFocus, csCtx->cameraPosition,
                                    GET_PLAYER(play), relativeToLink);
@@ -2122,6 +2133,14 @@ void func_80068DC0(PlayState* play, CutsceneContext* csCtx) {
 
 void func_80068ECC(PlayState* play, CutsceneContext* csCtx) {
     u8 i;
+
+    // SoH: "Play as Ganondorf": an entrance cutscene asked for where the area has none (by a warp): none, rather than
+    // a cutscene run from no script at all
+    if ((gSaveContext.cutsceneIndex >= 0xFFF0) && (gSaveContext.cutsceneIndex <= 0xFFFA) && (csCtx->segment == NULL) &&
+        (csCtx->state == CS_STATE_IDLE)) {
+        gSaveContext.cutsceneIndex = 0;
+        return;
+    }
 
     if ((gSaveContext.cutsceneTrigger != 0) && (csCtx->state == CS_STATE_IDLE) && !Player_InCsMode(play)) {
         gSaveContext.cutsceneIndex = 0xFFFD;
