@@ -11061,7 +11061,8 @@ static void BossGanon_Player_SetupSwordDash(BossGanon* this, PlayState* play, s1
     if (player->invincibilityTimer == 0) {
         player->invincibilityTimer = -8;
     }
-    Audio_PlayActorSound2(&this->actor, NA_SE_EN_FANTOM_FLOAT);
+    // (the whoosh, NA_SE_EN_FANTOM_FLOAT, is a looping sound: it's asked for each frame of the dash, below, and
+    // stops by itself once it isn't. Started once here it looped on and on after the dash and its thrust.)
     BossGanon_Player_Say(&this->actor, NA_SE_EN_GANON_AT_RETURN);
 }
 
@@ -11696,6 +11697,9 @@ void BossGanon_Player_SwordDash(BossGanon* this, PlayState* play) {
         BossGanon_Player_TwistLean(this, 0.0f, 0x0C00 * w);
     }
 
+    // The whoosh, for as long as the dash lasts
+    Audio_PlayActorSound2(&this->actor, NA_SE_EN_FANTOM_FLOAT - SFX_FLAG);
+
     this->playerDashTimer++;
     if (this->playerDashTimer > GDF_DASH_FRAMES / 2) {
         Math_ApproachZeroF(&this->playerDashSpeed, 1.0f, 5.0f);
@@ -11705,11 +11709,13 @@ void BossGanon_Player_SwordDash(BossGanon* this, PlayState* play) {
         BossGanon_Player_CanStartAttack(this, play)) {
         this->playerDashSpeed = 30.0f;
         this->playerDashTimer = 0;
+        Audio_StopSfxByPosAndId(&this->actor.projectedPos, NA_SE_EN_FANTOM_FLOAT);
         BossGanon_Player_SetupSwordAttack(this, play, GDF_SWORD_ATK_THRUST);
         return;
     }
 
     if (this->playerDashTimer >= GDF_DASH_FRAMES) {
+        Audio_StopSfxByPosAndId(&this->actor.projectedPos, NA_SE_EN_FANTOM_FLOAT);
         this->playerDashSpeed = 0.0f;
         BossGanon_Player_SetupSwordIdle(this, play);
     }
