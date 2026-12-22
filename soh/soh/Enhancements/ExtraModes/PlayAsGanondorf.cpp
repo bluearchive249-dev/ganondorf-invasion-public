@@ -454,9 +454,42 @@ static void UpdateLevitation(PlayState* play, Player* player, BossGanon* dorf) {
     }
     player->yaw = player->actor.world.rot.y = player->actor.shape.rot.y;
 
+    // Hovering idle, he drifts as the boss does in his fight (BossGanon_Wait): forward, back, left and right on two
+    // slow waves that never quite repeat, bobbing up and down on a third. It fades in once the stick and L/Z are let
+    // go, and out again when he's steered (only the change in the drift moves him, so there's never a jump).
+    // levitate.drift: how far (the boss: 100, across his arena); _bob: how high; _speed: how fast (1 the boss's)
+    static f32 sDriftW = 0.0f;
+    static f32 sDriftT = 0.0f;
+    static Vec3f sDriftPrev = { 0.0f, 0.0f, 0.0f };
+    static u32 sDriftFrame = 0;
+    Vec3f drift = { 0.0f, 0.0f, 0.0f };
+    // (a new hover, after landing or being stopped: the drift starts over from nothing)
+    if (play->gameplayFrames != sDriftFrame + 1) {
+        sDriftW = 0.0f;
+        sDriftPrev = drift;
+    }
+    sDriftFrame = play->gameplayFrames;
+    {
+        bool idle = (stickMagnitude == 0.0f) && !up && !down && (sLevitateSpeed < 0.5f);
+
+        Math_StepToF(&sDriftW, (idle && (GdfTune("levitate.drift_on", 1.0f) != 0.0f)) ? 1.0f : 0.0f,
+                     idle ? 0.02f : 0.06f);
+        sDriftT += GdfTune("levitate.drift_speed", 1.0f);
+        if (sDriftW > 0.0f) {
+            f32 w = sDriftW * sDriftW * (3.0f - 2.0f * sDriftW);
+            f32 r = GdfTune("levitate.drift", 35.0f) * w;
+
+            drift.x = Math_SinS((s16)(sDriftT * 1280.0f)) * r;
+            drift.z = Math_CosS((s16)(sDriftT * 1792.0f)) * r;
+            drift.y = Math_SinS((s16)(sDriftT * 1500.0f)) * GdfTune("levitate.drift_bob", 10.0f) * w;
+        }
+    }
+
     Vec3f before = player->actor.world.pos;
-    player->actor.world.pos.x += Math_SinS(sMoveYaw) * sLevitateSpeed;
-    player->actor.world.pos.z += Math_CosS(sMoveYaw) * sLevitateSpeed;
+    player->actor.world.pos.x += Math_SinS(sMoveYaw) * sLevitateSpeed + (drift.x - sDriftPrev.x);
+    player->actor.world.pos.z += Math_CosS(sMoveYaw) * sLevitateSpeed + (drift.z - sDriftPrev.z);
+    sLevitateY += drift.y - sDriftPrev.y;
+    sDriftPrev = drift;
     player->actor.world.pos.y = sLevitateY;
     Vec3f moved = player->actor.world.pos;
 
