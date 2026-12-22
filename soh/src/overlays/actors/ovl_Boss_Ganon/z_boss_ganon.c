@@ -865,7 +865,7 @@ static s32 BossGanon_Player_CapeTail(PlayState* play, s32 withBody) {
     for (i = 0; i < GDF_CAPE_TAIL; i++) {
         sGdfCapeRide[n].a = tail[i];
         sGdfCapeRide[n].b = tail[i + 1];
-        sGdfCapeRide[n].r = GdfTune("horse.cape_tail_radius", 9.0f) * ((i == 0) ? 1.3f : 1.0f);
+        sGdfCapeRide[n].r = GdfTune("horse.cape_tail_radius", 19.0f) * ((i == 0) ? 1.3f : 1.0f);
         sGdfCapeRide[n].away = back;
         n++;
     }
