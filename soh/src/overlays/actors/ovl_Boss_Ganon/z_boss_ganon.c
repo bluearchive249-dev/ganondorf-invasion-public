@@ -17593,7 +17593,13 @@ static void BossGanon_Player_Update_Impl(Actor* thisx, PlayState* play) {
     this->unk_1A4++;
 
     // The floor under Link stands in for the arena floor
-    if (player->actor.floorHeight > (BGCHECK_Y_MIN + 1.0f)) {
+    if ((player->stateFlags1 & PLAYER_STATE1_ON_HORSE) && (player->rideActor != NULL)) {
+        // Riding: the floor under the horse (Link's own floor isn't checked on horseback: it stays where he mounted,
+        // and the cape's hem was pushed up to it, standing straight up, wherever the ground was lower)
+        this->playerFloorY = (player->rideActor->floorHeight > (BGCHECK_Y_MIN + 1.0f))
+                                 ? player->rideActor->floorHeight
+                                 : player->rideActor->world.pos.y;
+    } else if (player->actor.floorHeight > (BGCHECK_Y_MIN + 1.0f)) {
         this->playerFloorY = player->actor.floorHeight;
     } else {
         this->playerFloorY = player->actor.world.pos.y;
