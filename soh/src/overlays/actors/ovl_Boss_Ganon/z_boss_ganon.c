@@ -11101,6 +11101,14 @@ static s32 BossGanon_Player_TryToggleSword(BossGanon* this, PlayState* play) {
         BossGanon_Player_SetupSummonTrident(this, play); // raised overhead, it bursts into his hand
         return true;
     }
+    // In the air there's no summoning it overhead: it's simply in his hand, ready (as putting it away up there simply
+    // makes it vanish). Before, it went to the sword's 'sheathed' state, and he carried it in his left fist.
+    if ((sPlayerSwordState == GDF_SWORD_OFF) && BossGanon_Player_HasTrident()) {
+        sPlayerSwordState = GDF_SWORD_DRAWN;
+        BossGanon_Player_Say(&this->actor, NA_SE_EN_GANON_SPARK);
+        BossGanon_Player_SetupSwordIdle(this, play);
+        return true;
+    }
     if (sPlayerSwordState == GDF_SWORD_OFF) {
         sPlayerSwordState = GDF_SWORD_SHEATHED;
         BossGanon_Player_Say(&this->actor, NA_SE_EN_GANON_SPARK);
@@ -17786,6 +17794,16 @@ static void BossGanon_Player_Update_Impl(Actor* thisx, PlayState* play) {
     this->actionFunc(this, play);
     BossGanon_Player_UpdateGrabbed(this, play);
     BossGanon_Player_UpdateLaunched(this, play);
+
+    // The swish of flying in every stance: the plain float plays it itself (BossGanon_Player_Float); levitating with
+    // the trident or his fists out (their own idle and moves) it was silent
+    if (PlayAsGanondorf_IsLevitating() && (this->actionFunc != BossGanon_Player_Float) && !this->playerHidden) {
+        Player* flyer = GET_PLAYER(play);
+
+        if (Math_Vec3f_DistXYZ(&flyer->actor.world.pos, &flyer->actor.prevPos) > 1.0f) {
+            Sfx_PlaySfxAtPos(&this->actor.projectedPos, NA_SE_EN_FANTOM_FLOAT - SFX_FLAG);
+        }
+    }
 
     {
         // The dark aura handles his legs itself (it walks)

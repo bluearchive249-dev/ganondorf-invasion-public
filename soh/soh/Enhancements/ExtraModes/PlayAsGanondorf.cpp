@@ -474,14 +474,14 @@ static void UpdateLevitation(PlayState* play, Player* player, BossGanon* dorf) {
 
         Math_StepToF(&sDriftW, (idle && (GdfTune("levitate.drift_on", 1.0f) != 0.0f)) ? 1.0f : 0.0f,
                      idle ? 0.02f : 0.06f);
-        sDriftT += GdfTune("levitate.drift_speed", 1.0f);
+        sDriftT += GdfTune("levitate.drift_speed", 0.6f);
         if (sDriftW > 0.0f) {
             f32 w = sDriftW * sDriftW * (3.0f - 2.0f * sDriftW);
-            f32 r = GdfTune("levitate.drift", 35.0f) * w;
+            f32 r = GdfTune("levitate.drift", 20.0f) * w;
 
             drift.x = Math_SinS((s16)(sDriftT * 1280.0f)) * r;
             drift.z = Math_CosS((s16)(sDriftT * 1792.0f)) * r;
-            drift.y = Math_SinS((s16)(sDriftT * 1500.0f)) * GdfTune("levitate.drift_bob", 10.0f) * w;
+            drift.y = Math_SinS((s16)(sDriftT * 1500.0f)) * GdfTune("levitate.drift_bob", 6.0f) * w;
         }
     }
 
