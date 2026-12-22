@@ -837,6 +837,41 @@ static void BossGanon_Player_RobeRecolor(s32 on) {
 #define GDF_CAPE_BODY 16
 static GanonMantCapsule sGdfCapeBody[GDF_CAPE_BODY];
 
+// Riding: his body's capsules and the black horse's tail (horse.cape_tail), so the cape drapes over the tail
+// instead of the tail poking out through it
+#define GDF_CAPE_TAIL 3
+static GanonMantCapsule sGdfCapeRide[GDF_CAPE_BODY + GDF_CAPE_TAIL];
+
+static s32 BossGanon_Player_CapeTail(PlayState* play, s32 withBody) {
+    Player* player = GET_PLAYER(play);
+    Vec3f tail[4];
+    Vec3f back;
+    s32 n = 0;
+    s32 i;
+
+    if ((GdfTune("horse.cape_tail", 1.0f) == 0.0f) || !(player->stateFlags1 & PLAYER_STATE1_ON_HORSE) ||
+        (player->rideActor == NULL) || !EnHorse_GetGanondorfTail(player->rideActor, tail)) {
+        return -1;
+    }
+    if (withBody) {
+        for (i = 0; i < GDF_CAPE_BODY; i++) {
+            sGdfCapeRide[n++] = sGdfCapeBody[i];
+        }
+    }
+    // (the cloth belongs behind the tail: further back than it, the way the horse faces)
+    back.x = -Math_SinS(player->rideActor->shape.rot.y);
+    back.y = 0.0f;
+    back.z = -Math_CosS(player->rideActor->shape.rot.y);
+    for (i = 0; i < GDF_CAPE_TAIL; i++) {
+        sGdfCapeRide[n].a = tail[i];
+        sGdfCapeRide[n].b = tail[i + 1];
+        sGdfCapeRide[n].r = GdfTune("horse.cape_tail_radius", 9.0f) * ((i == 0) ? 1.3f : 1.0f);
+        sGdfCapeRide[n].away = back;
+        n++;
+    }
+    return n;
+}
+
 static void BossGanon_Player_CapeBody(void) {
     // limb, the limb it runs to (-1: along its own bone, this far), its radius's key and default (model units)
     static const struct {
@@ -1000,6 +1035,17 @@ static void BossGanon_Player_UpdateCloak(BossGanon* this) {
             sCape->capsuleFirstJoint = (s16)GdfTune("cape.body_from_joint", 1.0f);
         } else {
             sCape->capsules = NULL;
+        }
+        {
+            // On the black horse: its tail too
+            s32 n = BossGanon_Player_CapeTail(gPlayState, sCape->capsules != NULL);
+            if (n > 0) {
+                if (sCape->capsules == NULL) {
+                    sCape->capsuleFirstJoint = (s16)GdfTune("cape.body_from_joint", 1.0f);
+                }
+                sCape->capsules = sGdfCapeRide;
+                sCape->capsuleCount = n;
+            }
         }
         sCape->linkedCount = 0;
         // (the flame cape as long and broad as the ice cape too: 21 Nov)

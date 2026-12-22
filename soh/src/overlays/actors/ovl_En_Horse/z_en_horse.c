@@ -3891,12 +3891,35 @@ s32 EnHorse_GetGanondorfSeat(Actor* horse, Vec3f* seat) {
     return true;
 }
 
+// The black horse's tail (its limbs 2, 3 and 4, from the root of the tail to its tip), as last drawn
+s32 EnHorse_GetGanondorfTail(Actor* horse, Vec3f* tail) {
+    EnHorse* this = (EnHorse*)horse;
+    s32 i;
+
+    if ((horse == NULL) || (horse->id != ACTOR_EN_HORSE) || !this->gdfSeatValid || !EnHorse_UseGanondorfHorse(this)) {
+        return false;
+    }
+    for (i = 0; i < 4; i++) {
+        tail[i] = this->gdfTail[i];
+    }
+    return true;
+}
+
 static void EnHorse_GanondorfHorsePostDraw(Actor* thisx, PlayState* play, Skin* skin) {
     EnHorse* this = (EnHorse*)thisx;
     // Epona's rider offset, scaled to the bigger horse
     Vec3f seatOffset = { 690.0f, -1920.0f, 0.0f };
 
     Skin_GetLimbPos(skin, GANON_HORSE_SADDLE_LIMB, &seatOffset, &this->gdfSeatPos);
+    {
+        // (the tail: its three limbs' roots, and the tip at the end of the last one)
+        Vec3f zero = { 0.0f, 0.0f, 0.0f };
+        Vec3f tip = { 2746.0f, 0.0f, 0.0f };
+        Skin_GetLimbPos(skin, 2, &zero, &this->gdfTail[0]);
+        Skin_GetLimbPos(skin, 3, &zero, &this->gdfTail[1]);
+        Skin_GetLimbPos(skin, 4, &zero, &this->gdfTail[2]);
+        Skin_GetLimbPos(skin, 4, &tip, &this->gdfTail[3]);
+    }
     this->gdfSeatValid = true;
 }
 
