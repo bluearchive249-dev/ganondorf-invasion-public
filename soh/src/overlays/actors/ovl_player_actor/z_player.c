@@ -12174,6 +12174,27 @@ void Player_UpdateCommon(Player* this, PlayState* play, Input* input) {
             }
         }
 
+        // SoH: "Play as Ganondorf", a cutscene's end (csAction 7) only takes effect once Link's action starts it, and
+        // his falling action never does: ended with Ganondorf aloft (levitating, floating down) it waited until he
+        // touched the ground, and Z-targeting with it (Z-targeting is shut off while any csAction is set). Aloft, the
+        // end has nothing to play, so it's taken at once: control, and Z-targeting, are his straight away.
+        {
+            static s32 sGdfCsEndWait = 0;
+
+            if ((this->csAction == 7) && (Player_Action_CsAction != this->actionFunc) &&
+                (this->actor.category == ACTORCAT_PLAYER) && (play->csCtx.state == CS_STATE_IDLE) &&
+                (PlayAsGanondorf_IsDorfOut(play) || PlayAsGanondorf_IsGanonOut(play))) {
+                // (aloft at once; otherwise after a few frames, in an action that never starts it)
+                if (!(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (++sGdfCsEndWait >= 3)) {
+                    this->csAction = 0;
+                    this->unk_6AD = 0;
+                    sGdfCsEndWait = 0;
+                }
+            } else {
+                sGdfCsEndWait = 0;
+            }
+        }
+
         if (this->csAction != 0) {
             if ((this->csAction != 7) ||
                 !(this->stateFlags1 & (PLAYER_STATE1_HANGING_OFF_LEDGE | PLAYER_STATE1_CLIMBING_LEDGE |
