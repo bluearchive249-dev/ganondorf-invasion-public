@@ -9906,7 +9906,10 @@ static void BossGanon_Player_Follow(BossGanon* this, PlayState* play, u8 control
 
     // Riding: his pelvis on the saddle
     if ((this->actionFunc == BossGanon_Player_Ride) && BossGanon_Player_GetSeat(play, &target)) {
-        target.y += CVarGetFloat(CVAR_PLAY_AS_GDF("HorseSeatHeight"), 0.0f) - 72.56f;
+        // (horse.seat_height: the adult body is about 18% bigger than the young one the ride poses come from, so he
+        // sits higher than the cutscene's rider; read live from the tuning file)
+        target.y += GdfTune("horse.seat_height", 15.0f) + CVarGetFloat(CVAR_PLAY_AS_GDF("HorseSeatHeight"), 0.0f) -
+                    72.56f;
         this->actor.world.pos = target;
         return;
     }
