@@ -881,7 +881,9 @@ extern "C" void PlayAsGanondorf_FilterInput(PlayState* play, Player* player, Inp
             sGdfFreecam = !sGdfFreecam;
             CVarSetInteger(CVAR_SETTING("FreeLook.Enabled"), sGdfFreecam ? 1 : 0);
             Sfx_PlaySfxCentered(sGdfFreecam ? NA_SE_SY_CAMERA_ZOOM_UP : NA_SE_SY_CAMERA_ZOOM_DOWN);
-            Notification::Emit({ .message = sGdfFreecam ? "Right stick: free camera" : "Right stick: C-button skills" });
+            if (sGdfFreecam) {
+                Notification::Emit({ .message = "Free Cam Activated" });
+            }
         }
         sR3Was = r3;
         if (sGdfFreecam && !(player->stateFlags2 & PLAYER_STATE2_OCARINA_PLAYING) &&
