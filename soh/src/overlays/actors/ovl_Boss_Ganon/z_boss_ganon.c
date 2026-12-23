@@ -60,6 +60,8 @@
 // SoH: "Play as Ganondorf", Invasion mode: every sound the player's Ganondorf (or his light balls) makes is also noted
 // for the other players, who hear it from his puppet (see GanondorfInvasion.cpp)
 s32 PlayAsGanondorf_KeepItems(void);
+s32 Player_GdfTakeOutOcarina(PlayState* play);
+s32 GanondorfSongs_IsSongPlaying(void);
 
 static void BossGanon_PlayActorSfx(Actor* actor, u16 sfxId) {
     Audio_PlayActorSound2(actor, sfxId);
@@ -10124,8 +10126,11 @@ static void BossGanon_Player_ReadButtons(BossGanon* this, PlayState* play) {
         BossGanon_Player_SetupDance(this, play); // nobody to grab: the dance
     } else if (PlayAsGanondorf_OrganButtonPressed() &&
                (GET_PLAYER(play)->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
-        // The organ rises out of solid ground, so not while levitating
-        BossGanon_Player_SetupOrgan(this, play);
+        // The organ rises out of solid ground, so not while levitating. L3 is his ocarina (no C-button items): Link
+        // takes it out and Ganondorf plays it on the organ; with no ocarina yet, the organ alone, his theme
+        if (!(PlayAsGanondorf_UseOrganOcarina() && Player_GdfTakeOutOcarina(play))) {
+            BossGanon_Player_SetupOrgan(this, play);
+        }
     } else if (CHECK_BTN_ALL(input->cur.button, BTN_R)) {
         BossGanon_Player_SetupBlock(this, play);
     }
@@ -21197,6 +21202,20 @@ void BossGanon_Player_Organ(BossGanon* this, PlayState* play) {
 
         case 1: // playing, until L3, B or A (as his ocarina: until Link puts it away)
             BossGanon_Player_UpdateOrganCam(this, play);
+            // As his ocarina: nothing played for a while (organ.idle_theme seconds, 10), and he plays his theme. A note
+            // (A or a C-button), or the song player, stops it, and the wait starts over.
+            if (this->playerOrganOcarina) {
+                static s32 sIdleFrames = 0;
+                f32 wait = GdfTune("organ.idle_theme", 10.0f);
+
+                if (CHECK_BTN_ANY(input->press.button, BTN_A | BTN_CUP | BTN_CDOWN | BTN_CLEFT | BTN_CRIGHT) ||
+                    GanondorfSongs_IsSongPlaying() || (wait <= 0.0f)) {
+                    sIdleFrames = 0;
+                    BossGanon_Player_StopOrganMusic(this, play);
+                } else if (++sIdleFrames >= (s32)(wait * 20.0f)) {
+                    BossGanon_Player_StartOrganMusic(this);
+                }
+            }
             if (this->playerOrganOcarina ? !(GET_PLAYER(play)->stateFlags2 & PLAYER_STATE2_OCARINA_PLAYING)
                                          : (CHECK_BTN_ANY(input->press.button, BTN_B | BTN_A) ||
                                             PlayAsGanondorf_OrganButtonPressed() ||

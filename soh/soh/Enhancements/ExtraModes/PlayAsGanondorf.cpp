@@ -201,6 +201,17 @@ extern "C" s32 PlayAsGanondorf_IsDorfOut(PlayState* play) {
     return IsEnabled() && (play != NULL) && (FindPlayerGanondorf(play) != NULL) && (FindPlayerGanon(play) == NULL);
 }
 
+// The HUD: no C-button items to show (Ganondorf doesn't use them). The C-buttons themselves show while they do
+// something: in his sword, trident or fists stance, and as Ganon
+extern "C" s32 PlayAsGanondorf_HideCItems(PlayState* play) {
+    return IsEnabled() && (play != NULL) && (FindPlayerGanondorf(play) != NULL) &&
+           (GdfTune("hud.hide_c_items", 1.0f) != 0.0f);
+}
+
+extern "C" s32 PlayAsGanondorf_HideCButtons(PlayState* play) {
+    return PlayAsGanondorf_HideCItems(play) && (FindPlayerGanon(play) == NULL) && !BossGanon_Player_InStance();
+}
+
 extern "C" s32 PlayAsGanondorf_IsGanonOut(PlayState* play) {
     return IsEnabled() && (play != NULL) && (FindPlayerGanon(play) != NULL);
 }
@@ -824,7 +835,9 @@ extern "C" void PlayAsGanondorf_FilterInput(PlayState* play, Player* player, Inp
     // Ganon's claws can't hold items. With his sword or trident out, the C-buttons are its moves (spin, slam,
     // wave or the trident's spin and fireball ring): Link mustn't use his items with them too (holding C-Right fired
     // his item and broke off the trident's spin before the ring came)
-    if ((ganon != NULL) || !PlayAsGanondorf_KeepItems() || ((ganon == NULL) && BossGanon_Player_InStance())) {
+    // Nor does Ganondorf use Link's C-button items at all (their icons are hidden; the ocarina is on L3). The C-buttons
+    // still play the ocarina's notes, and answer the game's own prompts
+    if (!(player->stateFlags2 & PLAYER_STATE2_OCARINA_PLAYING) && (play->msgCtx.msgMode == MSGMODE_NONE)) {
         blocked |= BTN_CLEFT | BTN_CDOWN | BTN_CRIGHT;
     }
 

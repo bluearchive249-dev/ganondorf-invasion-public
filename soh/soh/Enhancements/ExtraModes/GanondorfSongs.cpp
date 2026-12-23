@@ -405,6 +405,10 @@ RegisterShipInitFunc initFunc(RegisterSongs, {});
 } // namespace
 
 // While a song plays, the D-pad belongs to the player (Play as Ganondorf leaves it alone)
+extern "C" s32 GanondorfSongs_IsSongPlaying(void) {
+    return sPlaying;
+}
+
 extern "C" s32 GanondorfSongs_IsOcarinaOut(void) {
     return gPlayState != NULL && CVarGetInteger(CVAR_SONGS("Enabled"), 1) && GET_PLAYER(gPlayState) != NULL &&
            (GET_PLAYER(gPlayState)->stateFlags2 & PLAYER_STATE2_OCARINA_PLAYING);

@@ -16632,6 +16632,28 @@ s32 Player_StartFishing(PlayState* play) {
     return true;
 }
 
+// SoH: "Play as Ganondorf", his ocarina is on L3 (he has no C-button items): Link takes it out as from a C-button,
+// when he has one and could use an item right now
+s32 Player_GdfTakeOutOcarina(PlayState* play) {
+    Player* this = GET_PLAYER(play);
+    s32 item = INV_CONTENT(ITEM_OCARINA_FAIRY);
+
+    if ((item != ITEM_OCARINA_FAIRY) && (item != ITEM_OCARINA_TIME)) {
+        return false;
+    }
+    if (Player_InBlockingCsMode(play, this) || (this->csAction != 0) || (play->msgCtx.msgMode != MSGMODE_NONE) ||
+        !(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
+        (this->stateFlags1 & (PLAYER_STATE1_IN_CUTSCENE | PLAYER_STATE1_TALKING | PLAYER_STATE1_CARRYING_ACTOR |
+                              PLAYER_STATE1_IN_WATER | PLAYER_STATE1_GETTING_ITEM | PLAYER_STATE1_IN_ITEM_CS |
+                              PLAYER_STATE1_CLIMBING_LADDER | PLAYER_STATE1_HANGING_OFF_LEDGE |
+                              PLAYER_STATE1_CLIMBING_LEDGE | PLAYER_STATE1_DEAD)) ||
+        (this->stateFlags2 & (PLAYER_STATE2_OCARINA_PLAYING | PLAYER_STATE2_CRAWLING))) {
+        return false;
+    }
+    Player_UseItem(play, this, item);
+    return true;
+}
+
 s32 func_80852F38(PlayState* play, Player* this) {
     if (!Player_InBlockingCsMode(play, this) && (this->invincibilityTimer >= 0) && !func_8008F128(this) &&
         !(this->stateFlags3 & PLAYER_STATE3_FLYING_WITH_HOOKSHOT)) {
