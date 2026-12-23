@@ -8131,6 +8131,7 @@ void BossGanon_Player_SetupLedgeClimb(BossGanon* this, PlayState* play);
 static void BossGanon_Player_PlaceLedgeClimb(BossGanon* this, PlayState* play);
 static f32 BossGanon_Player_RunBump(f32 phase, f32 center, f32 width);
 void BossGanon_Player_ItemGet(BossGanon* this, PlayState* play);
+static s32 BossGanon_Player_ShowingItem(PlayState* play);
 static void BossGanon_Player_TwistLean(BossGanon* this, f32 twist, f32 lean);
 static s32 BossGanon_Player_GetSeat(PlayState* play, Vec3f* seat);
 void BossGanon_Player_DarkAura(BossGanon* this, PlayState* play);
@@ -17712,8 +17713,9 @@ static void BossGanon_Player_Update_Impl(Actor* thisx, PlayState* play) {
         this->playerStandLegsWeight = 0.0f;
     }
 
-    // Holding up something he found (a chest, a heart piece, ...), like Link does
-    if ((((player->stateFlags1 & PLAYER_STATE1_GETTING_ITEM) && (player->unk_862 != 0)) || (sGdfHoldUpTimer > 0)) &&
+    // Holding up something he found (a chest, a heart piece, ...), like Link does. Also when a cutscene has Link hold
+    // something up (Saria's Ocarina on the bridge, ...): no item-get state then, only the item shown
+    if ((BossGanon_Player_ShowingItem(play) || (sGdfHoldUpTimer > 0)) &&
         (this->actionFunc != BossGanon_Player_ItemGet) && (this->actionFunc != BossGanon_Player_Downed) &&
         (this->actionFunc != BossGanon_Player_Ride) && !this->playerHidden) {
         BossGanon_Player_ReleaseOrganCam(this, play);
@@ -20844,6 +20846,15 @@ static void BossGanon_Player_UpdateGrabbed(BossGanon* this, PlayState* play) {
     }
 }
 
+// Link is showing an item he got: the item-get itself, or a cutscene holding it up (with no item-get state)
+static s32 BossGanon_Player_ShowingItem(PlayState* play) {
+    Player* player = GET_PLAYER(play);
+
+    return ((player->stateFlags1 & PLAYER_STATE1_GETTING_ITEM) && (player->unk_862 != 0)) ||
+           ((player->unk_862 > 0) && ((player->stateFlags1 & PLAYER_STATE1_IN_ITEM_CS) || (player->csAction != 0) ||
+                                      (play->csCtx.state != CS_STATE_IDLE)));
+}
+
 // Something else can ask him to hold a thing up the same way for a while (the Triforce in the Sacred Realm), with no
 // item of Link's being got: he keeps the pose while this counts down, and it can be renewed each frame
 void BossGanon_Player_HoldUp(s16 frames) {
@@ -20860,7 +20871,7 @@ s32 BossGanon_Player_GetHeldUpPos(Vec3f* pos) {
 // Both fists up over his head with the item between them, like Link holding up what he found
 void BossGanon_Player_ItemGet(BossGanon* this, PlayState* play) {
     Player* player = GET_PLAYER(play);
-    bool gettingItem = (player->stateFlags1 & PLAYER_STATE1_GETTING_ITEM) && (player->unk_862 != 0);
+    bool gettingItem = BossGanon_Player_ShowingItem(play);
 
     if (sGdfHoldUpTimer > 0) {
         sGdfHoldUpTimer--;
@@ -21051,6 +21062,85 @@ static Gfx* BossGanon_Player_BuildOrganDL(PlayState* play) {
     }
 
     return dst;
+}
+
+// The ocarina as Ganondorf finds it: his organ (the tower's own model) in miniature, held up and spinning wherever the
+// game shows the ocarina (a found item, a randomizer check). Only the organ: the floor, slab and carpet it stands on in
+// his chamber are left out (every batch of vertices lying at floor level). organ_item.scale / .yaw / .y tune it.
+s32 BossGanon_Player_DrawOrganItem(PlayState* play) {
+    Gfx* src;
+    Gfx* dst;
+    Gfx* emptyDL;
+    Vtx* base;
+    s32 count = 0;
+    s32 i;
+    u8 skip = false;
+    f32 scale = GdfTune("organ_item.scale", 0.06f);
+
+    if ((GdfTune("organ_item.on", 1.0f) == 0.0f) || ((src = ResourceMgr_LoadGfxByName(sRoomOrganAndFloorDL)) == NULL) ||
+        ((base = ResourceMgr_LoadVtxByName(GDF_ORGAN_VTX_PATH)) == NULL)) {
+        return false;
+    }
+    while (count < 4096) {
+        u8 opcode = (u8)(src[count].words.w0 >> 24);
+
+        if (opcode == G_ENDDL) {
+            break;
+        }
+        count += BossGanon_Player_IsTwoPartGfx(opcode) ? 2 : 1;
+    }
+    if (count >= 4096) {
+        return false;
+    }
+    dst = Graph_Alloc(play->state.gfxCtx, (count + 1) * sizeof(Gfx));
+    for (i = 0; i <= count; i++) {
+        u8 opcode = (u8)(src[i].words.w0 >> 24);
+
+        dst[i] = src[i];
+        if (BossGanon_Player_IsTwoPartGfx(opcode)) {
+            dst[i + 1] = src[i + 1];
+            if (opcode == G_VTX_OTR_HASH) {
+                uintptr_t offset = src[i].words.w1;
+                s32 n = (s32)((src[i].words.w0 >> 12) & 0xFF);
+                s32 k;
+
+                if (offset > 0xFFFFF) {
+                    offset -= (uintptr_t)base;
+                }
+                // (a batch at floor level: the chamber's floor, slab, steps and carpet)
+                skip = (offset < 800 * sizeof(Vtx)) && (n > 0);
+                for (k = 0; skip && (k < n) && ((offset / sizeof(Vtx)) + k < 800); k++) {
+                    if (base[(offset / sizeof(Vtx)) + k].v.ob[1] > (s16)GdfTune("organ_item.floor_y", 60.0f)) {
+                        skip = false;
+                    }
+                }
+            }
+            i++;
+            continue;
+        }
+        if (skip && ((opcode == G_TRI1) || (opcode == G_TRI2) || (opcode == G_QUAD))) {
+            dst[i].words.w0 = (uintptr_t)G_NOOP << 24;
+            dst[i].words.w1 = 0;
+        }
+    }
+
+    emptyDL = Graph_Alloc(play->state.gfxCtx, sizeof(Gfx));
+    gSPEndDisplayList(emptyDL);
+
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL_25Opa(play->state.gfxCtx);
+    gSPSegment(POLY_OPA_DISP++, 0x08, emptyDL);
+    gSPSegment(POLY_OPA_DISP++, 0x09, emptyDL);
+    Matrix_Push();
+    Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
+    Matrix_RotateY(BINANG_TO_RAD((s16)GdfTune("organ_item.yaw", 0.0f)), MTXMODE_APPLY);
+    // (its middle: the organ stands about (0, 230, -330) in his chamber)
+    Matrix_Translate(0.0f, -GdfTune("organ_item.y", 230.0f), 330.0f, MTXMODE_APPLY);
+    gSPMatrix(POLY_OPA_DISP++, MATRIX_NEWMTX(play->state.gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+    gSPDisplayList(POLY_OPA_DISP++, dst);
+    Matrix_Pop();
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
 }
 
 static void BossGanon_Player_DrawOrgan(BossGanon* this, PlayState* play) {
