@@ -13981,6 +13981,11 @@ static void BossGanon_Player_ApplyRunLegs(BossGanon* this, f32 weight) {
 #define GDF_SUMMON_FRAMES 26
 #define GDF_SUMMON_BURST_FRAME 9
 
+// The stance a summon or unsummon of the trident is on its way to (0 none, 1 the trident, 2 normal, 3 the fists). If
+// anything breaks it off before it's done (a hit, a jump off a ledge, levitating, ...), he lands in that stance
+// anyway: before, he was left in whatever state it had reached, which was often the normal stance.
+static u8 sGdfStanceGoal = 0;
+
 static void BossGanon_Player_SetupSummonTrident(BossGanon* this, PlayState* play) {
     sGdfDagger = false;
     sGdfFists = false;
@@ -13988,6 +13993,7 @@ static void BossGanon_Player_SetupSummonTrident(BossGanon* this, PlayState* play
     Animation_MorphToLoop(&this->skelAnime, &gGanondorfStandIdleAnim, -6.0f);
     this->actionFunc = BossGanon_Player_SummonTrident;
     this->playerSwordTimer = 0;
+    sGdfStanceGoal = 1;
     this->playerWalkWeight = 0.0f;
     BossGanon_Player_Say(&this->actor, NA_SE_EN_GANON_SPARK);
 }
@@ -14077,6 +14083,7 @@ void BossGanon_Player_SummonTrident(BossGanon* this, PlayState* play) {
     this->playerSwordTimer++;
     if (this->playerSwordTimer >= GDF_SUMMON_FRAMES) {
         sGdfSummonBurst = 0;
+        sGdfStanceGoal = 0;
         BossGanon_Player_SetupSwordIdle(this, play);
     }
 }
@@ -14088,6 +14095,7 @@ static void BossGanon_Player_SetupUnsummonTrident(BossGanon* this, PlayState* pl
     Animation_MorphToLoop(&this->skelAnime, &gGanondorfStandIdleAnim, -6.0f);
     this->actionFunc = BossGanon_Player_UnsummonTrident;
     this->playerSwordTimer = 0;
+    sGdfStanceGoal = sGdfFistsPending ? 3 : 2;
     this->playerWalkWeight = 0.0f;
     this->playerSwordGuard = false;
     // His arm as it is in the stance: it goes up from there by the shortest turn (left to the animation's morph, which
@@ -14206,6 +14214,7 @@ void BossGanon_Player_UnsummonTrident(BossGanon* this, PlayState* play) {
     this->playerSwordTimer++;
     if (this->playerSwordTimer >= GDF_SUMMON_FRAMES) {
         sGdfSummonBurst = 0;
+        sGdfStanceGoal = 0;
         if (sGdfFistsPending) {
             BossGanon_Player_EnterFists(this, play);
             return;
@@ -17823,6 +17832,26 @@ static void BossGanon_Player_Update_Impl(Actor* thisx, PlayState* play) {
     this->actionFunc(this, play);
     BossGanon_Player_UpdateGrabbed(this, play);
     BossGanon_Player_UpdateLaunched(this, play);
+
+    // A trident summon or unsummon broken off before it was done: the stance it was going to, all the same
+    if ((sGdfStanceGoal != 0) && (this->actionFunc != BossGanon_Player_SummonTrident) &&
+        (this->actionFunc != BossGanon_Player_UnsummonTrident)) {
+        sGdfSummonBurst = 0;
+        sPlayerDarkAuraMode = false;
+        sGdfDagger = false;
+        if (sGdfStanceGoal == 1) {
+            sGdfFists = false;
+            sPlayerSwordState = GDF_SWORD_DRAWN;
+        } else if (sGdfStanceGoal == 3) {
+            sGdfFists = true;
+            sPlayerSwordState = GDF_SWORD_DRAWN;
+        } else {
+            sGdfFists = false;
+            sPlayerSwordState = GDF_SWORD_OFF;
+        }
+        sGdfFistsPending = false;
+        sGdfStanceGoal = 0;
+    }
 
     // The dark aura stance (D-Pad Left once): purple flames oozing off him all over, rising and curling away, so it's
     // plain he's in it (aura.flames: how many a frame; aura.flame_size; aura.flame_rise)
