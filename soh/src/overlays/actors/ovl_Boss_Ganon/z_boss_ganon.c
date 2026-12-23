@@ -145,6 +145,7 @@ static Actor* sGdfBreakTarget = NULL;
 static s16 sGdfBreakYaw;        // the way to it (he turns to it as he steps in)
 static u8 sGdfTridentWhirring = false; // its flying sound is playing
 static f32 sGdfTridentWind = 0.0f;      // the trident stance's wind in his cape (0 still, 1 full)
+static u8 sGdfTridentGuard = false;     // guarding with his cape in the trident stance (the wind drops)
 static u8 sGdfTridentStance = false;    // he holds his trident drawn (set each frame by his update)
 static u8 sGdfCapeWindOn = false;       // the wind in his cape: the trident stance, and (cape_wind.*) his others
 extern PlayState* gPlayState;
@@ -964,7 +965,7 @@ static void BossGanon_Player_UpdateCloak(BossGanon* this) {
         // In his other stances the same wind rises and falls with the place's own air: barely a stir in a calm place,
         // building slowly as the weather strengthens, swelling in a gust, the trident stance's full streaming in a
         // sandstorm (cape_wind.weather_full: the weather's strength that gives it in full; cape_wind.weather 0: off)
-        if (!cloak && !sGdfCapeWindOn && (GdfTune("cape_wind.weather", 1.0f) != 0.0f) &&
+        if (!cloak && !sGdfCapeWindOn && !sGdfTridentGuard && (GdfTune("cape_wind.weather", 1.0f) != 0.0f) &&
             (GdfTune("wind.random", 1.0f) != 0.0f)) {
             f32 full = MAX(GdfTune("cape_wind.weather_full", 1.5f), 0.01f);
 
@@ -972,7 +973,8 @@ static void BossGanon_Player_UpdateCloak(BossGanon* this) {
                            CLAMP(sGdfWeatherStr / full, 0.0f, 1.0f) * GdfTune("cape_wind.weather", 1.0f), 1.0f,
                            GdfTune("cape_wind.weather_rate", 0.012f));
         } else {
-            Math_ApproachF(&sGdfTridentWind, (sGdfCapeWindOn && !cloak) ? 1.0f : 0.0f, 1.0f, 0.05f);
+            Math_ApproachF(&sGdfTridentWind, (sGdfCapeWindOn && !cloak) ? 1.0f : 0.0f, 1.0f,
+                           sGdfTridentGuard ? 0.3f : 0.05f);
         }
         // The Royal Cape's hem spread wider, everywhere (the Fire and Ice Mantles flare wide enough already)
         if (!cloak && !BossGanon_Player_ZoraLook() && !BossGanon_Player_GoronLook()) {
@@ -10642,8 +10644,14 @@ static void BossGanon_Player_ApplyStanceArms(BossGanon* this) {
             sCapeArmFrame = frame;
         }
         BossGanon_Player_BlendArm(this, GDF_LEFT_ARM_LIMB, sCapeArm, this->playerGuardWeight);
-        if (this->playerGuardWeight > 0.5f) {
+        if (this->playerGuardWeight > 0.3f) {
+            // ...and the cape wrapped round in front of him as his cape guard has it (the trident stance's wind
+            // drops while he guards: it kept the cape streaming out behind him)
             sCape->attachLeftArmTimer = MAX(sCape->attachLeftArmTimer, 2.0f);
+            sCape->backPush = -9.0f;
+            sCape->backSwayMagnitude = 0.25f;
+            sCape->sideSwayMagnitude = -2.0f;
+            sCape->minDist = 13.0f;
         }
     } else {
         BossGanon_Player_BlendArm(this, GDF_RIGHT_ARM_LIMB, sGdfSwordPoses[GDF_POSE_GUARD], this->playerGuardWeight);
@@ -17637,7 +17645,10 @@ static void BossGanon_Player_Update_Impl(Actor* thisx, PlayState* play) {
     sGdfTridentStance = BossGanon_Player_HasTrident() && (sPlayerSwordState == GDF_SWORD_DRAWN);
     // The wind in his cape: always with the trident drawn; in the dark aura stance and his normal stance (nothing
     // drawn) as the cape_wind keys say
-    sGdfCapeWindOn = sGdfTridentStance ||
+    // (not while he guards with his cape in the trident stance: it wraps round in front of him then)
+    sGdfTridentGuard = sGdfTridentStance && (this->actionFunc == BossGanon_Player_SwordIdle) && this->playerSwordGuard &&
+                       (GdfTune("trident.cape_guard", 1.0f) != 0.0f);
+    sGdfCapeWindOn = (sGdfTridentStance && !sGdfTridentGuard) ||
                      (sPlayerDarkAuraMode && (GdfTune("cape_wind.dark_aura", 1.0f) != 0.0f)) ||
                      (!sPlayerDarkAuraMode && (sPlayerSwordState == GDF_SWORD_OFF) &&
                       (GdfTune("cape_wind.normal", 1.0f) != 0.0f));
