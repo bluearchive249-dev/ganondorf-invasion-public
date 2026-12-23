@@ -147,7 +147,15 @@ void Anim(PlayState* play, Player* p, const char* anim, bool loop, f32 morph = -
                          (u8)(loop ? ANIMMODE_LOOP : ANIMMODE_ONCE), morph);
 }
 
+// (the sword's charging hum is a looping sound, NA_SE_IT_SWORD_CHARGE: asked for once it hummed on for good. It's
+// asked for each frame for a moment instead, and stops by itself)
+s16 sChargeHumT = 0;
+
 void Sound(Player* p, u16 sfx) {
+    if (sfx == NA_SE_IT_SWORD_CHARGE) {
+        sChargeHumT = (s16)GdfTune("legend.charge_hum_frames", 20.0f);
+        return;
+    }
     Audio_PlayActorSound2(&p->actor, sfx);
 }
 
@@ -1613,6 +1621,10 @@ void RegisterLegendLink() {
             return;
         }
         sDone = play->gameplayFrames + 1;
+        if (sChargeHumT > 0) {
+            sChargeHumT--;
+            Audio_PlayActorSound2(&p->actor, NA_SE_IT_SWORD_CHARGE - SFX_FLAG);
+        }
         // (his input not read this frame: a cutscene or the like has him. Whatever of his was under way is over)
         if (sFilteredFrame != play->gameplayFrames + 1) {
             if ((sL.art != LA_NONE) || sL.levitating) {

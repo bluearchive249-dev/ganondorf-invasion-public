@@ -569,6 +569,14 @@ void RunRush(PlayState* play, Player* hero, s16 t) {
     }
 }
 
+// The sword's charging hum: a looping sound (NA_SE_IT_SWORD_CHARGE). Asked for once, as his beam and arts did, it
+// hummed on for good after them; it's asked for each frame for a moment instead (in his update), and stops by itself
+s16 sChargeHumT = 0;
+
+void ChargeHum() {
+    sChargeHumT = (s16)GdfTune("hero.charge_hum_frames", 20.0f);
+}
+
 // The Master Sword's beam: the blade raised and charged with light, then a beam of it straight at Ganondorf (Koume's
 // beam, in the Light Arrow's gold). His cape held up (R) turns it aside; otherwise it strikes him, even in the air
 void RunBeam(PlayState* play, Player* hero, s16 t) {
@@ -576,7 +584,7 @@ void RunBeam(PlayState* play, Player* hero, s16 t) {
 
     if (t == 0) {
         Anim(play, hero, gPlayerAnim_link_fighter_power_kiru_start, false);
-        Audio_PlayActorSound2(&hero->actor, NA_SE_IT_SWORD_CHARGE);
+        ChargeHum();
     }
     if (t < charge) {
         Vec3f at = AheadOf(hero, 95.0f, 10.0f);
@@ -846,7 +854,7 @@ void RunAether(PlayState* play, Player* hero, s16 t) {
         sH.foeAloft = GanondorfAloft();
         Anim(play, hero, gPlayerAnim_link_fighter_Lpower_jump_kiru, false, -2.0f);
         Audio_PlayActorSound2(&hero->actor, NA_SE_VO_LI_SWORD_L);
-        Audio_PlayActorSound2(&hero->actor, NA_SE_IT_SWORD_CHARGE);
+        ChargeHum();
     }
     if (t <= rise) {
         // up, over him
@@ -930,7 +938,7 @@ void RunBind(PlayState* play, Player* hero, s16 t) {
 
     if (t == 0) {
         Anim(play, hero, gPlayerAnim_link_fighter_power_kiru_start, false);
-        Audio_PlayActorSound2(&hero->actor, NA_SE_IT_SWORD_CHARGE);
+        ChargeHum();
         Audio_PlayActorSound2(&hero->actor, NA_SE_VO_LI_SWORD_L);
     }
     if (t < charge) {
@@ -992,7 +1000,7 @@ void LightAura(PlayState* play, Player* hero) {
     }
     Sparkles(play, &chest, 2, 255, 240, 170);
     if ((sH.lightAura % 20) == 1) {
-        Audio_PlayActorSound2(&hero->actor, NA_SE_IT_SWORD_CHARGE);
+        ChargeHum();
     }
     // It presses the dark back while he's near it
     Player* player = GET_PLAYER(play);
@@ -1834,7 +1842,7 @@ void RunMortal(PlayState* play, Player* hero, s16 t) {
             // (the glint on the hilt: the tell)
             Vec3f hilt = AheadOf(hero, 38.0f, -12.0f);
             Sparkles(play, &hilt, 2, 255, 255, 240);
-            Audio_PlayActorSound2(&hero->actor, NA_SE_IT_SWORD_CHARGE);
+            ChargeHum();
         }
         if (t > 6 && (near || swung) && !GanondorfAloft()) {
             Vec3f foe = player->actor.world.pos;
@@ -1920,7 +1928,7 @@ void RunFlurry(PlayState* play, Player* hero, s16 t) {
         at.y += 40.0f;
         sH.slowT = (s16)Tune("hero.flurry_slow", 50.0f, 1, 600);
         Audio_PlayActorSound2(&hero->actor, NA_SE_EV_TRIFORCE_FLASH);
-        Audio_PlayActorSound2(&hero->actor, NA_SE_IT_SWORD_CHARGE);
+        ChargeHum();
         LightRing(play, at, 150, 200, 255, 24, 60, 14);
         Sparkles(play, &at, 16, 160, 210, 255);
         return;
@@ -4647,6 +4655,10 @@ extern "C" void GdfHero_Brain(Player* hero, PlayState* play, Input* input, u8 at
     }
     if (sH.evadeCd > 0) {
         sH.evadeCd--;
+    }
+    if (sChargeHumT > 0) {
+        sChargeHumT--;
+        Audio_PlayActorSound2(&hero->actor, NA_SE_IT_SWORD_CHARGE - SFX_FLAG);
     }
     if (sH.jumpCd > 0) {
         sH.jumpCd--;
