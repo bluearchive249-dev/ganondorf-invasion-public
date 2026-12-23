@@ -10623,7 +10623,30 @@ static void BossGanon_Player_ApplyStanceArms(BossGanon* this) {
 
     // Guard: the blade up in front of him
     Math_ApproachF(&this->playerGuardWeight, this->playerSwordGuard ? 1.0f : 0.0f, 1.0f, 0.25f);
-    BossGanon_Player_BlendArm(this, GDF_RIGHT_ARM_LIMB, sGdfSwordPoses[GDF_POSE_GUARD], this->playerGuardWeight);
+    if (BossGanon_Player_HasTrident() && (sPlayerSwordState == GDF_SWORD_DRAWN) &&
+        (GdfTune("trident.cape_guard", 1.0f) != 0.0f)) {
+        // With the trident: the trident kept back in his right hand, and his left arm raising his cape up in front of
+        // him, as his own cape guard does (its left arm, from the end of the game's block animation)
+        static Vec3s sCapeArm[3];
+        static s32 sCapeArmFrame = -1;
+        s32 frame = (s32)GdfTune("trident.cape_guard_frame", Animation_GetLastFrame(&gGanondorfBlockAnim));
+
+        if (frame != sCapeArmFrame) {
+            Vec3s table[64];
+
+            SkelAnime_GetFrameData(&gGanondorfBlockAnim, frame, CLAMP(this->skelAnime.limbCount, 1, 63), table);
+            for (s32 i = 0; i < 3; i++) {
+                sCapeArm[i] = table[1 + GDF_LEFT_ARM_LIMB + i];
+            }
+            sCapeArmFrame = frame;
+        }
+        BossGanon_Player_BlendArm(this, GDF_LEFT_ARM_LIMB, sCapeArm, this->playerGuardWeight);
+        if (this->playerGuardWeight > 0.5f) {
+            sCape->attachLeftArmTimer = MAX(sCape->attachLeftArmTimer, 2.0f);
+        }
+    } else {
+        BossGanon_Player_BlendArm(this, GDF_RIGHT_ARM_LIMB, sGdfSwordPoses[GDF_POSE_GUARD], this->playerGuardWeight);
+    }
 }
 
 // ---- Whole-body motion -------------------------------------------------------------------------
@@ -15801,7 +15824,8 @@ static void BossGanon_Player_SetBlade(BossGanon* this, Vec3f* base, Vec3f* tip) 
 static s32 BossGanon_Player_TridentHeld(BossGanon* this) {
     return BossGanon_Player_HasTrident() && (sPlayerSwordState == GDF_SWORD_DRAWN) &&
            (sGdfTridentState == GDF_TRIDENT_IN_HAND) &&
-           (((this->actionFunc == BossGanon_Player_SwordIdle) && (this->playerGuardWeight < 0.5f)) ||
+           (((this->actionFunc == BossGanon_Player_SwordIdle) &&
+             ((this->playerGuardWeight < 0.5f) || (GdfTune("trident.cape_guard", 1.0f) != 0.0f))) ||
             (this->actionFunc == BossGanon_Player_Laugh)); // (his taunt too)
 }
 
