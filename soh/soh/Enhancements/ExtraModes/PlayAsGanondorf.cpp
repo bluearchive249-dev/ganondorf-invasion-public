@@ -30,6 +30,7 @@
 
 #include "soh/Enhancements/game-interactor/GameInteractor.h"
 #include "soh/ShipInit.hpp"
+#include "soh/Notification/Notification.h"
 #include "GanondorfSongs.h"
 #include "soh/cvar_prefixes.h"
 
@@ -83,6 +84,7 @@ static bool IsStandingOnGround() {
     return CVarGetInteger(CVAR_PLAY_AS_GDF("WalkOnGround"), 1) && !sLevitating;
 }
 
+static bool sGdfFreecam = false; // R + R3: the right stick on the free-look camera (else his C-button skills)
 static bool sSprinting = false; // holding A on the ground: Ganondorf sprints
 
 // Ganondorf: Invasion has no Ganondorf menu: he always keeps Link's C-button items
@@ -861,10 +863,45 @@ extern "C" void PlayAsGanondorf_FilterInput(PlayState* play, Player* player, Inp
     input->press.button &= ~blocked;
     input->rel.button &= ~blocked;
 
-    // R3: Z-targeting, in the air too (his levitation reads Z from the controller itself, so this Z doesn't sink him)
+    // R + R3: the right stick switches between his C-button skills and the game's own free-look camera (Ship of
+    // Harkinian's Free Look, turned on and off). With the camera on it, the C-buttons do nothing, for Ganondorf or
+    // for Link (so turning the camera with the right stick fires none of his skills), except where the game needs
+    // them (the ocarina's notes, its prompts)
+    bool rHeld = CHECK_BTN_ALL(play->state.input[0].cur.button, BTN_R);
+    {
+        static bool sR3Was = false;
+        static bool sInit = false;
+        bool r3 = IsRightStickClicked();
+
+        if (!sInit) {
+            sGdfFreecam = CVarGetInteger(CVAR_SETTING("FreeLook.Enabled"), 0) != 0;
+            sInit = true;
+        }
+        if (r3 && !sR3Was && rHeld && (GdfTune("camera.r_r3_freecam", 1.0f) != 0.0f)) {
+            sGdfFreecam = !sGdfFreecam;
+            CVarSetInteger(CVAR_SETTING("FreeLook.Enabled"), sGdfFreecam ? 1 : 0);
+            Sfx_PlaySfxCentered(sGdfFreecam ? NA_SE_SY_CAMERA_ZOOM_UP : NA_SE_SY_CAMERA_ZOOM_DOWN);
+            Notification::Emit({ .message = sGdfFreecam ? "Right stick: free camera" : "Right stick: C-button skills" });
+        }
+        sR3Was = r3;
+        if (sGdfFreecam && !(player->stateFlags2 & PLAYER_STATE2_OCARINA_PLAYING) &&
+            (play->msgCtx.msgMode == MSGMODE_NONE)) {
+            const u16 c = BTN_CLEFT | BTN_CDOWN | BTN_CRIGHT | BTN_CUP;
+
+            input->cur.button &= ~c;
+            input->press.button &= ~c;
+            input->rel.button &= ~c;
+            play->state.input[0].cur.button &= ~c; // (Ganondorf's own update reads this one)
+            play->state.input[0].press.button &= ~c;
+            play->state.input[0].rel.button &= ~c;
+        }
+    }
+
+    // R3: Z-targeting, in the air too (his levitation reads Z from the controller itself, so this Z doesn't sink him).
+    // Not with R held: R + R3 is the camera's switch
     {
         static bool sWasTargetHeld = false;
-        bool held = CVarGetInteger(CVAR_PLAY_AS_GDF("R3Targeting"), 1) && IsRightStickClicked();
+        bool held = CVarGetInteger(CVAR_PLAY_AS_GDF("R3Targeting"), 1) && IsRightStickClicked() && !rHeld;
 
         if (held) {
             input->cur.button |= BTN_Z;
