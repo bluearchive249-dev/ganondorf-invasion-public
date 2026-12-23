@@ -118,6 +118,8 @@ struct HeroState {
     s16 cooldown = 90; // to the next bow or bomb
     s16 dinCd = 200;
     s16 jumpCd = 60;
+    s16 evadeCd = 60;   // his backflips and side hops
+    bool sawSwing = false; // (Ganondorf's swing, last frame: a new one is a cue to get out of the way)
     s16 spin = 0;      // frames into a held spin attack
     s16 fallenT = 0;
     u8 maxHealth = 48;
@@ -2465,6 +2467,57 @@ void SafeStick(PlayState* play, Input* input, Player* hero, s16 worldYaw, f32 ti
     }
 }
 
+// Getting out of the way as a player would: Z held on Ganondorf, the stick back or to a side, and A, a backflip or a
+// side hop (Link's own moves). Only where there's floor to land on. dir: 0 back, 1 his left, 2 his right, -1 any.
+// True when it took his controller this frame.
+bool Evade(PlayState* play, Player* hero, Input* input, s32 dir) {
+    static const s16 sOff[3] = { (s16)0x8000, 0x4000, -0x4000 };
+    s32 order[3];
+    f32 reach = GdfTune("hero.evade_floor_look", 130.0f);
+
+    if ((sH.evadeCd > 0) || (hero->actor.bgCheckFlags & BGCHECKFLAG_GROUND) == 0 ||
+        (hero->stateFlags1 & (PLAYER_STATE1_JUMPING | PLAYER_STATE1_FREEFALL)) || (sH.spin > 0)) {
+        return false;
+    }
+    // (any: a backflip as often as a side hop, the side at random)
+    if (dir < 0) {
+        bool left = Rand_ZeroOne() < 0.5f;
+
+        if (Rand_ZeroOne() < GdfTune("hero.evade_backflip_share", 0.45f)) {
+            order[0] = 0;
+            order[1] = left ? 1 : 2;
+            order[2] = left ? 2 : 1;
+        } else {
+            order[0] = left ? 1 : 2;
+            order[1] = left ? 2 : 1;
+            order[2] = 0;
+        }
+    } else {
+        order[0] = dir;
+        order[1] = (dir == 0) ? 1 : 0;
+        order[2] = (dir == 2) ? 1 : 2;
+    }
+    for (s32 i = 0; i < 3; i++) {
+        s16 yaw = (s16)(hero->actor.yawTowardsPlayer + sOff[order[i]]);
+        Vec3f land = hero->actor.world.pos;
+
+        land.x += Math_SinS(yaw) * reach;
+        land.z += Math_CosS(yaw) * reach;
+        if (!FloorAt(play, land, hero->actor.world.pos.y)) {
+            continue;
+        }
+        hero->actor.world.rot.y = hero->actor.shape.rot.y = hero->actor.yawTowardsPlayer;
+        input->cur.button = BTN_A | BTN_Z;
+        input->press.button = BTN_A;
+        input->prev.button = BTN_Z;
+        input->rel.button = 0;
+        SetStick(play, input, yaw, 127.0f);
+        sH.evadeCd = (s16)Tune("hero.evade_wait", 35.0f, 5, 600);
+        return true;
+    }
+    return false;
+}
+
 // Spin attacks and jump attacks, on top of Dark Link's fencing
 void SwordArts(PlayState* play, Player* hero, Input* input, bool ready) {
     if (sH.spin > 0) {
@@ -2661,6 +2714,16 @@ void KeepToEdge(PlayState* play, Player* hero, Input* input) {
     input->cur.button &= (u16) ~(BTN_A | BTN_B);
     input->press.button &= (u16) ~(BTN_A | BTN_B);
     if (sH.spin > 0) {
+        return;
+    }
+    // Ganondorf closing in: out of his way with a backflip or a side hop, as a player would; along the edge, now and
+    // then a side hop instead of the walk
+    if ((d < keep * GdfTune("hero.evade_close", 0.6f)) && (Rand_ZeroOne() < GdfTune("hero.evade_aloft_chance", 0.08f)) &&
+        Evade(play, hero, input, -1)) {
+        return;
+    }
+    if ((d >= keep) && (Rand_ZeroOne() < GdfTune("hero.hop_along_chance", 0.01f)) &&
+        Evade(play, hero, input, (sH.strafe > 0) ? 1 : 2)) {
         return;
     }
     if (d < keep) {
@@ -4582,6 +4645,9 @@ extern "C" void GdfHero_Brain(Player* hero, PlayState* play, Input* input, u8 at
     if (sH.dinCd > 0) {
         sH.dinCd--;
     }
+    if (sH.evadeCd > 0) {
+        sH.evadeCd--;
+    }
     if (sH.jumpCd > 0) {
         sH.jumpCd--;
     }
@@ -4742,7 +4808,11 @@ extern "C" void GdfHero_Brain(Player* hero, PlayState* play, Input* input, u8 at
             } else if (sLightHero) {
                 // (not this frame)
             } else if (GanondorfAloft()) {
-                if ((d > 200.0f) && (d < GdfTune("hero.hook_range", 900.0f)) &&
+                Player* gp = GET_PLAYER(play);
+                bool high = (gp->actor.floorHeight > BGCHECK_Y_MIN + 1.0f) &&
+                            (gp->actor.world.pos.y - gp->actor.floorHeight > GdfTune("hero.hook_min_height", 90.0f));
+
+                if (high && (d > 200.0f) && (d < GdfTune("hero.hook_range", 900.0f)) &&
                     FloorAt(play, GET_PLAYER(play)->actor.world.pos, hero->actor.world.pos.y) &&
                     (Rand_ZeroOne() < GdfTune("hero.hook_chance", 0.006f))) {
                     art = HA_HOOK;
@@ -4787,6 +4857,22 @@ extern "C" void GdfHero_Brain(Player* hero, PlayState* play, Input* input, u8 at
             input->press.button = 0;
         }
         hero->actor.shape.rot.y = hero->actor.yawTowardsPlayer;
+        // Ganondorf's swing coming (a new one, close): now and then out of its way, a backflip or a side hop, and in
+        // again after; and now and then, out of a combo, a backflip for room
+        {
+            bool swing = BossGanon_Player_BladeSwinging();
+            bool fresh = swing && !sH.sawSwing;
+
+            sH.sawSwing = swing;
+            if (!ganonTail && fresh && (d < GdfTune("hero.evade_range", 220.0f)) &&
+                (Rand_ZeroOne() < GdfTune("hero.evade_chance", 0.45f)) && Evade(play, hero, input, -1)) {
+                return;
+            }
+            if (!ganonTail && (d < reach) && (hero->meleeWeaponState == 0) &&
+                (Rand_ZeroOne() < GdfTune("hero.backflip_chance", 0.01f)) && Evade(play, hero, input, 0)) {
+                return;
+            }
+        }
         Vec3f tail;
         if (ganonTail && BossGanon2_Player_TailPos(&tail) && (sH.spin == 0)) {
             // Ganon: only his tail can be hurt. He has to work for it: round Ganon's side (not through his sword),
