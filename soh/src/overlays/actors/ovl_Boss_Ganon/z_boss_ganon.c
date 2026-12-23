@@ -18352,7 +18352,13 @@ void BossGanon_HeroReturnBall(PlayState* play, Actor* ballActor) {
     if (ballActor->params == GDF_PARAMS_PLAYER_LIGHT_BALL) {
         ball->unk_1A6 = 1;
         ball->unk_1A4++;
-        ball->actor.speedXZ = MIN(ball->actor.speedXZ * 1.1f, 40.0f);
+        // (against the Hero the rally gets absurd: much faster each time, far past the usual limit)
+        if (BossGanon_Player_FindHero(play) != NULL) {
+            ball->actor.speedXZ = MIN(ball->actor.speedXZ * GdfTune("hero.volley_speedup", 1.2f),
+                                      GdfTune("hero.volley_max_speed", 110.0f));
+        } else {
+            ball->actor.speedXZ = MIN(ball->actor.speedXZ * 1.1f, 40.0f);
+        }
         ball->timers[2] = 90;
         if (sPlayerGanondorf != NULL) {
             Vec3f him = sPlayerGanondorf->actor.world.pos;
@@ -18467,16 +18473,23 @@ static void BossGanon_PlayerLightBall_Update_Impl(Actor* thisx, PlayState* play)
         dist = Math_Vec3f_DistXYZ(&this->actor.world.pos, &him);
         u8 hero = (BossGanon_Player_FindHero(play) != NULL);
 
-        if ((dist < 110.0f) && BossGanon_Player_IsCapeUp(&sPlayerGanondorf->actor)) {
+        // (fast as it gets in the Hero's rally, the window and the hit are as wide as one frame's flight, so it can't
+        // slip through between frames)
+        f32 window = MAX(110.0f, this->actor.speedXZ * 1.5f);
+        f32 hitAt = MAX(50.0f, this->actor.speedXZ * 1.1f);
+
+        if ((dist < window) && BossGanon_Player_IsCapeUp(&sPlayerGanondorf->actor)) {
             BossGanon_PlayerBall_Aim(this, play, NULL);
             this->unk_1A6 = 0;
             this->unk_1A4++;
-            this->actor.speedXZ = MIN(this->actor.speedXZ * 1.1f, 40.0f);
+            this->actor.speedXZ = hero ? MIN(this->actor.speedXZ * GdfTune("hero.volley_speedup", 1.2f),
+                                             GdfTune("hero.volley_max_speed", 110.0f))
+                                       : MIN(this->actor.speedXZ * 1.1f, 40.0f);
             this->timers[2] = 90;
             this->collider.base.atFlags = AT_ON | AT_TYPE_PLAYER; // (his again)
             this->collider.info.toucher.damage = 4;
             Audio_PlayActorSound2(&sPlayerGanondorf->actor, NA_SE_IT_SWORD_REFLECT_MG);
-        } else if (dist < 50.0f) {
+        } else if (dist < hitAt) {
             GdfInvasion_BallHitGanondorf();
             if (hero) {
                 GdfHero_StunGanondorf(play); // (the Hero won the rally: down Ganondorf goes, open to his sword)
@@ -18594,13 +18607,19 @@ static void BossGanon_PlayerBigMagic_Update_Impl(Actor* thisx, PlayState* play) 
             this->fwork[GDF_FWORK_1] = 255.0f;
             this->csCamMaxStepScale = 0.0f;
             this->unk_1F0 = (dorf != NULL) ? dorf->playerAimPos : this->actor.world.pos;
-            // Fan out like the vanilla balls
-            this->actor.shape.rot.y = this->actor.world.rot.y + (index * 0x2000) - 0x4000;
+            // Fan out like the vanilla balls (narrower, bigmagic.fan: the vanilla's 90 degrees each side sent the outer
+            // ones into the walls of small rooms, like the tower top, before they could turn)
+            {
+                s16 fan = (s16)GdfTune("bigmagic.fan", 4096.0f);
+
+                this->actor.shape.rot.y = this->actor.world.rot.y + (index * fan) - (2 * fan);
+            }
             this->actor.shape.rot.x = 0;
             // fallthrough
         case 11:
-            // Spread out for a moment, then home in
-            if (this->timers[0] < 8) {
+            // Spread out for a moment, then home in (sooner and turning harder than before: bigmagic.home_after,
+            // _turn, _turn_ramp)
+            if (this->timers[0] < (s16)GdfTune("bigmagic.home_after", 12.0f)) {
                 if ((this->unk_1A4 != 0) && (sPlayerGanondorf != NULL) && (sPlayerGanondorf->actor.update != NULL)) {
                     // Sent back by the Hero's spin attack: it hunts Ganondorf now
                     targetPos = sPlayerGanondorf->actor.world.pos;
@@ -18617,9 +18636,10 @@ static void BossGanon_PlayerBigMagic_Update_Impl(Actor* thisx, PlayState* play) 
 
                 Math_ApproachS(&this->actor.shape.rot.y, yawTarget, 1, this->csCamMaxStepScale);
                 Math_ApproachS(&this->actor.shape.rot.x, pitchTarget, 1, this->csCamMaxStepScale);
-                Math_ApproachF(&this->csCamMaxStepScale, 2048.0f, 1.0f, 128.0f);
+                Math_ApproachF(&this->csCamMaxStepScale, GdfTune("bigmagic.turn", 4096.0f), 1.0f,
+                               GdfTune("bigmagic.turn_ramp", 512.0f));
 
-                wobble = CLAMP(dist * 10.0f, 0.0f, 6144.0f);
+                wobble = CLAMP(dist * 10.0f, 0.0f, 6144.0f) * GdfTune("bigmagic.wobble", 0.5f);
             } else {
                 wobble = 6144.0f;
             }

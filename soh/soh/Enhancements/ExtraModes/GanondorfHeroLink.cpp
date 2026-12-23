@@ -2691,7 +2691,8 @@ bool Tennis(PlayState* play, Player* hero, Input* input, u8 attacking) {
     if ((sH.swingBall != ball) && (hd < MAX(GdfTune("hero.swing_range", 170.0f), speed * 7.0f)) &&
         (dy < GdfTune("hero.swing_height", 160.0f))) {
         sH.swingBall = ball;
-        sH.swingGood = Rand_ZeroOne() < GdfTune("hero.tennis_skill", 0.8f);
+        // (his light balls: the Hero never misses one; the rally is the player's to keep up with, R after R)
+        sH.swingGood = Rand_ZeroOne() < GdfTune("hero.volley_skill", 1.0f);
         sH.spin = 0;
         hero->actor.shape.rot.y = hero->actor.world.rot.y = hero->yaw =
             Math_Vec3f_Yaw(&hero->actor.world.pos, &ball->world.pos);
@@ -2708,8 +2709,25 @@ bool Tennis(PlayState* play, Player* hero, Input* input, u8 attacking) {
         sH.swingBall = nullptr; // (ready for it when it comes back)
         return false;
     }
-    // (swinging at it: no bow or bombs until it's dealt with)
-    return sH.swingBall == ball;
+    // Not yet in reach: he stands his ground, facing it, ready (he used to go on with whatever he was doing, running
+    // in at Ganondorf, and met it too early, or ran past it)
+    if ((sH.swingBall != ball) && (hero->actor.bgCheckFlags & BGCHECKFLAG_GROUND) &&
+        (Tune("hero.volley_stand", 1.0f, 0, 1) != 0)) {
+        hero->actor.shape.rot.y = hero->actor.world.rot.y = hero->yaw =
+            Math_Vec3f_Yaw(&hero->actor.world.pos, &ball->world.pos);
+        input->cur.button = BTN_Z;
+        input->press.button = 0;
+        input->cur.stick_x = input->cur.stick_y = 0;
+        PadUtils_UpdateRelXY(input);
+        return true;
+    }
+    // (swinging at it: no bow or bombs until it's dealt with, and he holds his ground)
+    if (sH.swingBall == ball) {
+        input->cur.stick_x = input->cur.stick_y = 0;
+        PadUtils_UpdateRelXY(input);
+        return true;
+    }
+    return false;
 }
 
 // Ganondorf aloft: away from the middle, out along the edge of the floor, where his bow and his sword's returns do the
