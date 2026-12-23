@@ -201,15 +201,17 @@ extern "C" s32 PlayAsGanondorf_IsDorfOut(PlayState* play) {
     return IsEnabled() && (play != NULL) && (FindPlayerGanondorf(play) != NULL) && (FindPlayerGanon(play) == NULL);
 }
 
-// The HUD: no C-button items to show (Ganondorf doesn't use them). The C-buttons themselves show while they do
-// something: in his sword, trident or fists stance, and as Ganon
+// The HUD: no C-button items to show (Ganondorf doesn't use them), and no C-buttons, only the organ's: as Ganon the
+// C-buttons come back (his moves)
 extern "C" s32 PlayAsGanondorf_HideCItems(PlayState* play) {
     return IsEnabled() && (play != NULL) && (FindPlayerGanondorf(play) != NULL) &&
            (GdfTune("hud.hide_c_items", 1.0f) != 0.0f);
 }
 
 extern "C" s32 PlayAsGanondorf_HideCButtons(PlayState* play) {
-    return PlayAsGanondorf_HideCItems(play) && (FindPlayerGanon(play) == NULL) && !BossGanon_Player_InStance();
+    // (in his sword, trident and fists stances too: the C-buttons still do their moves, but the HUD shows only the
+    // organ's button, as in his normal stance)
+    return PlayAsGanondorf_HideCItems(play) && (FindPlayerGanon(play) == NULL);
 }
 
 extern "C" s32 PlayAsGanondorf_IsGanonOut(PlayState* play) {
