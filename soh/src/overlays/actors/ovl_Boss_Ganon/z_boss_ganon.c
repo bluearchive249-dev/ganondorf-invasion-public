@@ -17800,6 +17800,33 @@ static void BossGanon_Player_Update_Impl(Actor* thisx, PlayState* play) {
     BossGanon_Player_UpdateGrabbed(this, play);
     BossGanon_Player_UpdateLaunched(this, play);
 
+    // The dark aura stance (D-Pad Left once): purple flames oozing off him all over, rising and curling away, so it's
+    // plain he's in it (aura.flames: how many a frame; aura.flame_size; aura.flame_rise)
+    if (sPlayerDarkAuraMode && !this->playerHidden && (GdfTune("aura.flames_on", 1.0f) != 0.0f)) {
+        static const s8 sAuraLimbs[] = { 1, 2, 3, 4, 6, 7, 8, 18, 19, 20, 22, 23 };
+        f32 count = GdfTune("aura.flames", 2.0f);
+        s32 n = (s32)count + ((Rand_ZeroOne() < (count - (s32)count)) ? 1 : 0);
+
+        for (s32 k = 0; k < n; k++) {
+            Vec3f p = BossGanon_Player_LimbPoint(sAuraLimbs[(s32)Rand_ZeroFloat(ARRAY_COUNT(sAuraLimbs) - 0.01f)],
+                                                 Rand_ZeroFloat(1500.0f));
+            Vec3f vel;
+            Vec3f accel;
+
+            p.x += Rand_CenteredFloat(18.0f);
+            p.y += Rand_CenteredFloat(18.0f);
+            p.z += Rand_CenteredFloat(18.0f);
+            vel.x = Rand_CenteredFloat(1.6f);
+            vel.y = GdfTune("aura.flame_rise", 1.2f) + Rand_ZeroFloat(0.8f);
+            vel.z = Rand_CenteredFloat(1.6f);
+            accel.x = vel.x * -0.05f;
+            accel.y = 0.08f;
+            accel.z = vel.z * -0.05f;
+            EffectSsDeadDb_Spawn(play, &p, &vel, &accel, (s16)(GdfTune("aura.flame_size", 45.0f) + Rand_ZeroFloat(25.0f)),
+                                 -2, 200, 90, 255, 255, 60, 0, 150, 1, 12, false);
+        }
+    }
+
     // The swish of flying in every stance: the plain float plays it itself (BossGanon_Player_Float); levitating with
     // the trident or his fists out (their own idle and moves) it was silent
     if (PlayAsGanondorf_IsLevitating() && (this->actionFunc != BossGanon_Player_Float) && !this->playerHidden) {
