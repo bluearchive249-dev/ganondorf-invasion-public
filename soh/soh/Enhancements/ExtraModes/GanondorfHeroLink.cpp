@@ -572,6 +572,7 @@ void RunRush(PlayState* play, Player* hero, s16 t) {
 // The sword's charging hum: a looping sound (NA_SE_IT_SWORD_CHARGE). Asked for once, as his beam and arts did, it
 // hummed on for good after them; it's asked for each frame for a moment instead (in his update), and stops by itself
 s16 sChargeHumT = 0;
+s16 sShootFireT = 0;
 
 void ChargeHum() {
     sChargeHumT = (s16)GdfTune("hero.charge_hum_frames", 20.0f);
@@ -608,7 +609,9 @@ void RunBeam(PlayState* play, Player* hero, s16 t) {
         sH.beamScale = GdfTune("hero.beam_width", 0.01f);
         sH.beamOn = true;
         sH.struck = false;
-        Audio_PlayActorSound2(&hero->actor, NA_SE_EN_TWINROBA_SHOOT_FIRE);
+        // (Koume's shot is a looping sound too: asked for once, it roared on for good after the beam. It's asked for
+        // each frame for a moment instead, in his update)
+        sShootFireT = (s16)GdfTune("hero.beam_shot_frames", 12.0f);
         Audio_PlayActorSound2(&hero->actor, NA_SE_VO_LI_SWORD_L);
     }
     if (sH.beamOn) {
@@ -4677,6 +4680,10 @@ extern "C" void GdfHero_Brain(Player* hero, PlayState* play, Input* input, u8 at
     if (sChargeHumT > 0) {
         sChargeHumT--;
         Audio_PlayActorSound2(&hero->actor, NA_SE_IT_SWORD_CHARGE - SFX_FLAG);
+    }
+    if (sShootFireT > 0) {
+        sShootFireT--;
+        Audio_PlayActorSound2(&hero->actor, NA_SE_EN_TWINROBA_SHOOT_FIRE - SFX_FLAG);
     }
     if (sH.jumpCd > 0) {
         sH.jumpCd--;
