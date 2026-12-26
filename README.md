@@ -8,7 +8,7 @@ together while **one player invades as Ganondorf** to make their playthrough har
   their progress. **NOTE:** Multiplayer for Invasion gamemode is in its early testing stage, expect bugs, glitches and missing features.
 - **Single Player** The game can be entirely played in single player outside of Invasion using Ganondorf instead of Link. 
   The only difference is that there are no Dark Arts.
-- **New boss** There's a completely new 2-phase boss waiting for you to enjoy at the end of the game (Only available in Single Player mode)
+- **New boss** There's a completely new boss waiting for you to enjoy at the end of the game (Only available in Single Player mode)
 
 ## How to play
 1. Everyone opens **Network > Anchor** in the menu bar, enters the same **Room ID**, a name, and presses **Enable**.
