@@ -47,11 +47,21 @@ climb and grab; the stick to move; START for the menu).
 | D-Pad Left | F | Change from four stances in a cycle: **Normal > Dark Aura > Trident > Fists**|
 | D-Pad Right | H | Transform into Ganon, and back (Doesn't work inside regular houses)|
 
+| N64 | Keyboard | Ganon |
+| - | - | - |
+| B | C | Swing sword |
+| R | R | Guard stance |
+| R + B | R + C | Ground stomp + shockwave |
+| Z | Z | Charges forward |
+| D-Pad Up | T | Roars |
+| C-Right | Right arrow | Sword throw |
+
+**As Ganon:** He inherits the traits of Super Armor so he cannot be stunned.
+
 > **Note:** The Dark Arts (the C-button arts and the START menu) are not available in Single Player. Single Player starts you as Ganondorf, with no way to swap back to Link. The trident's moves, the spin, the throw and its secret fireball ring, belong to his trident stance and work in every mode; only in Invasion do they cost magic.
 >
 > **Note:** You keep control of Ganondorf during cutscenes. This is on purpose: He is far bigger than Link, so you can move him out of the way if he blocks the camera or stands in front of other characters.
 
-**As Ganon:** B swings his swords, R guards, R + B stomps a shockwave, Z charges, D-Pad Up roars, D-Pad Left throws his swords similar to trident throwing.
 
 Controller buttons follow your mapping in **Settings > Controller**; the keyboard keys are the default layout above.
 
