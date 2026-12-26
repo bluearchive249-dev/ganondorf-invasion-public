@@ -1,4 +1,5 @@
 # Ganondorf: Invasion
+>The Legend of Ganondorf: King of Evil
 
 The multiplayer edition of **Play as Ganondorf** for Ship of Harkinian: online, up to **six Links** play the game
 together while **one player invades as Ganondorf** to make their playthrough harder (7 players max capacity).
