@@ -6,10 +6,11 @@ together while **one player invades as Ganondorf** to make their playthrough har
 ## INFO
 - **Ganondorf** has his full boss moveset + original movesets from past games, and new sequence-breaking abilities (kick down gates, locked doors, boss room doors and more).
 - **The Links** play the game as normal, each in his own colour: Green, Red, Blue, Purple, White or Black. They share
-  their progress. **NOTE:** Multiplayer for Invasion gamemode is in its early testing stage, expect bugs, glitches and missing features.
+  their progress. 
+  >**NOTE:** Multiplayer for Invasion gamemode is in its early testing stage, expect bugs, glitches and missing features.
 - **Single Player** The game can be entirely played in single player outside of Invasion using Ganondorf instead of Link. 
   The only difference is that there are no Dark Arts.
-- **New boss** There's a completely new boss waiting for you a the end. (Only available in Single Player mode)
+- **New boss** There's a completely new boss waiting for you at the end. (Only available in Single Player mode)
 
 ## HOW TO PLAY
 1. Everyone opens **Network > Anchor** in the menu bar, enters the same **Room ID**, a name, and presses **Enable**.
