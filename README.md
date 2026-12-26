@@ -34,9 +34,9 @@ climb and grab; the stick to move; START for the menu).
 | L | E | Levitate up (also lifts him off the ground) |
 | Z | Z | Levitate down; reaching the ground ends it |
 | L and Z released, in the air | | Hover; the stick moves him |
-| R3 (click the right stick) | | Z-targeting (Z is his levitation) |
-| L3 (click the left stick) | | His organ rises and he plays his theme |
-| C-Left / C-Down / C-Right | Arrow keys | The Dark Arts on those buttons, paid for with magic (Invasion only) |
+| R3 (click the right stick) | | Z-targeting |
+| L3 (click the left stick) | | His organ rises and he plays his theme if idle for 10 seconds, functions as the Ocarina |
+| C-Left / C-Down / C-Right | Arrow keys | The Dark Arts on those buttons, paid for with magic (Invasion Gamemode only) |
 | C-Right (held, trident) | Right arrow (held) | Spin the trident overhead; let go to hurl it, and it returns |
 | C-Left (Levitating + Trident Stance) | Left arrow | Shoot a lightning orb downwards beneath Ganondorf that spreads into several lightning rays |
 | C-Right (held 5 seconds, trident) | Right arrow (held) | **Secret technique:** keep spinning and a ring of eight fireballs rises around him; let go and they scatter at the Links as the trident flies |
