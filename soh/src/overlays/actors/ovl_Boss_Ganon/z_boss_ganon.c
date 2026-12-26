@@ -147,6 +147,8 @@ static u8 sGdfTridentWhirring = false; // its flying sound is playing
 static f32 sGdfTridentWind = 0.0f;      // the trident stance's wind in his cape (0 still, 1 full)
 static u8 sGdfTridentGuard = false;     // guarding with his cape in the trident stance (the wind drops)
 static u8 sGdfTridentStance = false;    // he holds his trident drawn (set each frame by his update)
+static u8 sGdfDashHeld = false;         // R held through a dash: the run goes on (SwordDash), and his cape streams
+static f32 sGdfDashHold = 0.0f;         // how far into the held run's pose he is (0 normal dash .. 1 held)
 static u8 sGdfCapeWindOn = false;       // the wind in his cape: the trident stance, and (cape_wind.*) his others
 extern PlayState* gPlayState;
 // The weather's wind (random, outdoors; next to none indoors): where it blows from now, how hard, and where it's going
@@ -11091,6 +11093,8 @@ static void BossGanon_Player_SetupSwordDash(BossGanon* this, PlayState* play, s1
     this->playerDashYaw = yaw;
     this->playerDashSpeed = 26.0f;
     this->playerDashTimer = 0;
+    sGdfDashHold = 0.0f;
+    sGdfDashHeld = false;
     this->playerSwordGuard = false;
     this->actor.yawTowardsPlayer = yaw;
     this->actionFunc = BossGanon_Player_SwordDash;
@@ -11098,8 +11102,7 @@ static void BossGanon_Player_SetupSwordDash(BossGanon* this, PlayState* play, s1
     if (player->invincibilityTimer == 0) {
         player->invincibilityTimer = -8;
     }
-    // (the whoosh, NA_SE_EN_FANTOM_FLOAT, is a looping sound: it's asked for each frame of the dash, below, and
-    // stops by itself once it isn't. Started once here it looped on and on after the dash and its thrust.)
+    Audio_PlayActorSound2(&this->actor, NA_SE_EN_FANTOM_FLOAT);
     BossGanon_Player_Say(&this->actor, NA_SE_EN_GANON_AT_RETURN);
 }
 
@@ -11712,56 +11715,88 @@ void BossGanon_Player_SwordAttack(BossGanon* this, PlayState* play) {
 // A quick dash; B during it turns into a lunging thrust
 void BossGanon_Player_SwordDash(BossGanon* this, PlayState* play) {
     Input* input = &play->state.input[0];
+    // Holding R on the ground: the run goes on at a steady pace, in a held pose, until R is let go. Letting go
+    // eases out over the usual frames. (dash.hold: 0 turns it off.)
+    u8 held = (GdfTune("dash.hold", 1.0f) != 0.0f) && this->playerGrounded && CHECK_BTN_ALL(input->cur.button, BTN_R);
 
     f32 t = this->playerDashTimer;
     f32 w = BossGanon_Player_SmoothStep(CLAMP((t + 1.0f) / 2.0f, 0.0f, 1.0f) *
                                         CLAMP((GDF_DASH_FRAMES - t) / 3.0f, 0.0f, 1.0f));
+    f32 hold;
+
+    Math_ApproachF(&sGdfDashHold, held ? 1.0f : 0.0f, 1.0f, GdfTune("dash.hold_ease", 0.15f));
+    hold = sGdfDashHold;
+    sGdfDashHeld = held || (hold > 0.0f);
+    w = MAX(w, hold);
 
     SkelAnime_Update(&this->skelAnime);
     Math_ApproachZeroF(&this->playerWalkWeight, 1.0f, 0.3f);
-    // A lunging step: his legs in a long stride, right foot forward, and leaning into it
+    // A lunging step: his legs in a long stride, right foot forward, and leaning into it. Held: the stride reaches
+    // further, and the legs turn to the trailing stride (dash.hold_legs: the walk frame the held pose uses)
     if (this->playerGrounded && (w > 0.0f)) {
         f32 savedFrame = this->playerWalkFrame;
         f32 savedWeight = this->playerWalkWeight;
         f32 savedStride = this->playerWalkStride;
 
-        this->playerWalkFrame = GDF_LUNGE_FRAME;
+        this->playerWalkFrame = GDF_LUNGE_FRAME + (hold * GdfTune("dash.hold_legs", 15.0f));
         this->playerWalkWeight = MAX(w, savedWeight);
-        this->playerWalkStride = 1.3f;
+        this->playerWalkStride = 1.3f + (hold * GdfTune("dash.hold_stride", 0.4f));
         BossGanon_Player_ApplyWalk(this);
         this->playerWalkFrame = savedFrame;
         this->playerWalkWeight = savedWeight;
         this->playerWalkStride = savedStride;
     }
     BossGanon_Player_ApplyStanceArms(this);
+    // Held: the left hand forward, in front of him
+    if (hold > 0.0f) {
+        BossGanon_Player_BlendArm(this, GDF_LEFT_ARM_LIMB, sGdfWalkArmPoses[2], hold);
+    }
     if (BossGanon_Player_HasTrident()) {
-        // The trident drawn back for the thrust as he steps in (the stab's run-up, so B carries straight on into it)
-        BossGanon_Player_ApplyClip(this, sGdfClipStab, ARRAY_COUNT(sGdfClipStab), t * (11.0f / GDF_DASH_FRAMES),
-                                   false, w, 1.0f);
+        // The trident drawn back for the thrust as he steps in (the stab's run-up, so B carries straight on into it).
+        // Held: it stays drawn back, aimed behind him in his right hand (dash.hold_trident: the stab's frame)
+        f32 runUp = t * (11.0f / GDF_DASH_FRAMES);
+        f32 stabFrame = runUp + (hold * (GdfTune("dash.hold_trident", 11.0f) - runUp));
+        BossGanon_Player_ApplyClip(this, sGdfClipStab, ARRAY_COUNT(sGdfClipStab), stabFrame, false, w, 1.0f);
     } else {
-        BossGanon_Player_TwistLean(this, 0.0f, 0x0C00 * w);
+        BossGanon_Player_TwistLean(this, 0.0f, (0x0C00 * w) + (hold * GdfTune("dash.hold_lean", 0x1000)));
     }
 
     // The whoosh, for as long as the dash lasts
     Audio_PlayActorSound2(&this->actor, NA_SE_EN_FANTOM_FLOAT - SFX_FLAG);
 
-    this->playerDashTimer++;
-    if (this->playerDashTimer > GDF_DASH_FRAMES / 2) {
-        Math_ApproachZeroF(&this->playerDashSpeed, 1.0f, 5.0f);
+    if (held) {
+        Player* player = GET_PLAYER(play);
+
+        // The run keeps its pace (and the timer stays at the start, so the ease-out counts from the release). The
+        // window in which nothing can hurt him stays open for as long as the run goes on (dash.iframes: 0 off)
+        Math_ApproachF(&this->playerDashSpeed, GdfTune("dash.hold_speed", 26.0f), 1.0f, 2.0f);
+        this->playerDashTimer = 0;
+        if ((GdfTune("dash.iframes", 1.0f) != 0.0f) && (player->invincibilityTimer <= 0) &&
+            (player->invincibilityTimer > -4)) {
+            player->invincibilityTimer = -4;
+        }
+    } else {
+        this->playerDashTimer++;
+        if (this->playerDashTimer > GDF_DASH_FRAMES / 2) {
+            Math_ApproachZeroF(&this->playerDashSpeed, 1.0f, 5.0f);
+        }
     }
 
     if ((sPlayerSwordState == GDF_SWORD_DRAWN) && CHECK_BTN_ALL(input->press.button, BTN_B) &&
         BossGanon_Player_CanStartAttack(this, play)) {
         this->playerDashSpeed = 30.0f;
         this->playerDashTimer = 0;
+        sGdfDashHeld = false;
+        sGdfDashHold = 0.0f;
         Audio_StopSfxByPosAndId(&this->actor.projectedPos, NA_SE_EN_FANTOM_FLOAT);
         BossGanon_Player_SetupSwordAttack(this, play, GDF_SWORD_ATK_THRUST);
         return;
     }
 
-    if (this->playerDashTimer >= GDF_DASH_FRAMES) {
-        Audio_StopSfxByPosAndId(&this->actor.projectedPos, NA_SE_EN_FANTOM_FLOAT);
+    if (!held && (this->playerDashTimer >= GDF_DASH_FRAMES)) {
         this->playerDashSpeed = 0.0f;
+        sGdfDashHeld = false;
+        Audio_StopSfxByPosAndId(&this->actor.projectedPos, NA_SE_EN_FANTOM_FLOAT);
         BossGanon_Player_SetupSwordIdle(this, play);
     }
 }
@@ -17649,6 +17684,7 @@ static void BossGanon_Player_Update_Impl(Actor* thisx, PlayState* play) {
     sGdfTridentGuard = sGdfTridentStance && (this->actionFunc == BossGanon_Player_SwordIdle) && this->playerSwordGuard &&
                        (GdfTune("trident.cape_guard", 1.0f) != 0.0f);
     sGdfCapeWindOn = (sGdfTridentStance && !sGdfTridentGuard) ||
+                     (sGdfDashHeld && (GdfTune("dash.hold_wind", 1.0f) != 0.0f)) ||
                      (sPlayerDarkAuraMode && (GdfTune("cape_wind.dark_aura", 1.0f) != 0.0f)) ||
                      (!sPlayerDarkAuraMode && (sPlayerSwordState == GDF_SWORD_OFF) &&
                       (GdfTune("cape_wind.normal", 1.0f) != 0.0f));

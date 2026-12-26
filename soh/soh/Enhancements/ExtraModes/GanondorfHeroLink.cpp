@@ -460,7 +460,7 @@ bool StrikeGanondorf(PlayState* play, Player* hero, const char* dmgKey, f32 dmgD
         Audio_PlayActorSound2(&player->actor, NA_SE_IT_SHIELD_REFLECT_SW);
         return false;
     }
-    if (player->invincibilityTimer <= 0) {
+    if (player->invincibilityTimer == 0) { // (a dodge's window is negative: unhurt until it runs out)
         Player_InflictDamage(play, -(s32)Tune(dmgKey, dmgDef, 0, 255));
         player->invincibilityTimer = (s8)Tune("hero.art_flinch", 20.0f, 1, 100); // (his flinch: z_boss_ganon.c sees it)
     }
@@ -963,7 +963,7 @@ void RunBind(PlayState* play, Player* hero, s16 t) {
             PlayAsGanondorf_KnockOutOfAir();
         }
         BossGanon_Player_CsStagger((s16)(sH.bindT + 10));
-        if (player->invincibilityTimer <= 0) {
+        if (player->invincibilityTimer == 0) { // (a dodge's window is negative: unhurt until it runs out)
             Player_InflictDamage(play, -(s32)Tune("hero.bind_damage", 4.0f, 0, 255));
             player->invincibilityTimer = (s8)Tune("hero.art_flinch", 20.0f, 1, 100);
         }
@@ -1241,7 +1241,7 @@ bool ProjectileHits(PlayState* play, Vec3f from, const char* dmgKey, f32 dmgDef,
             return false;
         }
     }
-    if (player->invincibilityTimer <= 0) {
+    if (player->invincibilityTimer == 0) { // (a dodge's window is negative: unhurt until it runs out)
         Player_InflictDamage(play, -(s32)Tune(dmgKey, dmgDef, 0, 255));
         player->invincibilityTimer = (s8)Tune(flinchKey, flinchDef, 1, 100);
     }
