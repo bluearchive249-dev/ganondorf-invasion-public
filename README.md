@@ -11,6 +11,7 @@ together while **one player invades as Ganondorf** to make their playthrough har
 - **Single Player** The game can be entirely played in single player outside of Invasion using Ganondorf instead of Link. 
   The only difference is that there are no Dark Arts.
 - **New boss** There's a completely new boss waiting for you at the end. (Only available in Single Player mode)
+- **NG+ Bonus** New gamemode for those who beats the final boss and sits through the credits
 
 ## HOW TO PLAY
 1. Everyone opens **Network > Anchor** in the menu bar, enters the same **Room ID**, a name, and presses **Enable**.
