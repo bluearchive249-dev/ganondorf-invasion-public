@@ -3,14 +3,15 @@
 The multiplayer edition of **Play as Ganondorf** for Ship of Harkinian: online, up to **six Links** play the game
 together while **one player invades as Ganondorf** to make their playthrough harder (7 players max capacity).
 
+## INFO
 - **Ganondorf** has his full boss moveset + original movesets from past games, and new sequence-breaking abilities (kick down gates, locked doors, boss room doors and more).
 - **The Links** play the game as normal, each in his own colour: Green, Red, Blue, Purple, White or Black. They share
   their progress. **NOTE:** Multiplayer for Invasion gamemode is in its early testing stage, expect bugs, glitches and missing features.
 - **Single Player** The game can be entirely played in single player outside of Invasion using Ganondorf instead of Link. 
   The only difference is that there are no Dark Arts.
-- **New boss** There's a completely new boss waiting for you to enjoy at the end of the game (Only available in Single Player mode)
+- **New boss** There's a completely new boss waiting for you a the end. (Only available in Single Player mode)
 
-## How to play
+## HOW TO PLAY
 1. Everyone opens **Network > Anchor** in the menu bar, enters the same **Room ID**, a name, and presses **Enable**.
 2. In the **Invasion** lobby below, everyone takes a seat: **Ganondorf** or one of the six Links.
 3. The host (the room's owner) presses **Start the game**. Everyone starts a new file.
@@ -20,7 +21,7 @@ Ganondorf sees where every Link is at the top of his screen (their area, and an 
 
 **It is recommended to use a modern gamepad for optimal control as Ganondorf uses more keybindings than Link and some actions are hard-coded to its button (i.e. the Ocarina to L3 (analog stick click)). Due to the nature of Z-targeting in this mod, it is recommended to use the Switch Z-targeting instead of Hold (changeable in the File Select options menu)**
 
-### Ganondorf's controls
+### GANONDORF'S CONTROLS
 What Ganondorf does differently from Link. Everything not listed works as it does for Link (A to talk, open doors,
 climb and grab; the stick to move; START for the menu).
 
