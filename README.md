@@ -15,7 +15,9 @@ together while **one player invades as Ganondorf** to make their playthrough har
 3. The host (the room's owner) presses **Start the game**. Everyone starts a new file.
 4. Ganondorf and the Links all begin in Kokiri Forest. Peace exists for as long as you don't equip a sword and a shield.
 
-Ganondorf sees where every Link is at the top of his screen (their area, and an arrow toward them nearby).
+Ganondorf sees where every Link is at the top of his screen (their area, and an arrow toward them nearby). (WIP)
+
+**It is recommended to use a modern gamepad for optimal control as Ganondorf uses more keybindings than Link and some actions are hard-coded to its button (i.e. the Ocarina to L3 (analog stick click)). Due to the nature of Z-targeting in this mod, it is recommended to use the Switch Z-targeting instead of Hold (changeable in the File Select options menu)**
 
 Based on Ship of Harkinian; the original README follows.
 
