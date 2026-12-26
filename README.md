@@ -19,6 +19,43 @@ Ganondorf sees where every Link is at the top of his screen (their area, and an 
 
 **It is recommended to use a modern gamepad for optimal control as Ganondorf uses more keybindings than Link and some actions are hard-coded to its button (i.e. the Ocarina to L3 (analog stick click)). Due to the nature of Z-targeting in this mod, it is recommended to use the Switch Z-targeting instead of Hold (changeable in the File Select options menu)**
 
+### Ganondorf's controls
+What Ganondorf does differently from Link. Everything not listed works as it does for Link (A to talk, open doors,
+climb and grab; the stick to move; START for the menu).
+
+| N64 | Keyboard | Ganondorf |
+| - | - | - |
+| B | C | Ball of light; keep holding to charge Big Magic |
+| B, B, B | C | **Trident**: two slashes and a stab. **Fists**: Jab, hook, uppercut.  |
+| R | R | Cape guard: blocks hits and swats light back |
+| R + B | R + C | Pound the floor (shockwave). **Fists**: Warlock Punch. |
+| Stick + R | WASD + R | Dash; B during it is a lunging thrust (in the trident stance) |
+| A (held) | X (held) | Sprint, where A has nothing else to do |
+| L | E | Levitate up (also lifts him off the ground) |
+| Z | Z | Levitate down; reaching the ground ends it |
+| L and Z released, in the air | | Hover; the stick moves him |
+| R3 (click the right stick) | | Z-targeting (Z is his levitation) |
+| L3 (click the left stick) | | His organ rises and he plays his theme |
+| C-Left / C-Down / C-Right | Arrow keys | The Dark Arts on those buttons, paid for with magic (Invasion only) |
+| C-Right (held, trident) | Right arrow (held) | Spin the trident overhead; let go to hurl it, and it returns |
+| C-Left (Levitating + Trident Stance) | Left arrow | Shoot a lightning orb downwards beneath Ganondorf that spreads into several lightning rays |
+| C-Right (held 5 seconds, trident) | Right arrow (held) | **Secret technique:** keep spinning and a ring of eight fireballs rises around him; let go and they scatter at the Links as the trident flies |
+| C-Up | Up arrow | First person, through his eyes |
+| START | Space | The Dark Arts menu: put an art on a C-button (Invasion only). Z + START pauses the game |
+| D-Pad Up | T | Laugh, raising the Triforce of Power |
+| D-Pad Down | G | Grab the nearest enemy or NPC; again (or B) to slam them down. With nobody to grab: the Suavemente dance (B stops it; the stick moves him). Its song: `mods/ganondorf_songs/dance.ogg` (credit: Armaguidon) |
+| D-Pad Left | F | Change from four stances in a cycle: **Normal > Dark Aura > Trident > Fists**|
+| D-Pad Right | H | Transform into Ganon, and back (Doesn't work inside regular houses)|
+
+> **Note:** The Dark Arts (the C-button arts and the START menu) are not available in Single Player. Single Player starts you as Ganondorf, with no way to swap back to Link. The trident's moves, the spin, the throw and its secret fireball ring, belong to his trident stance and work in every mode; only in Invasion do they cost magic.
+>
+> **Note:** You keep control of Ganondorf during cutscenes. This is on purpose: he is far bigger than Link, so you can move him out of the way if he blocks the camera or stands in front of other characters.
+
+**As Ganon:** B swings his swords, R guards, R + B stomps a shockwave, Z charges, D-Pad Up roars.
+
+Controller buttons follow your mapping in **Settings > Controller**; the keyboard keys are the default layout above.
+
+
 Based on Ship of Harkinian; the original README follows.
 
 ---
@@ -77,42 +114,6 @@ Congratulations, you are now sailing with the Ship of Harkinian! Have fun!
 | F11 | Fullscreen |
 | Tab | Toggle Alternate assets |
 | Ctrl+R | Reset |
-
-### Ganondorf's controls
-What Ganondorf does differently from Link. Everything not listed works as it does for Link (A to talk, open doors,
-climb and grab; the stick to move; START for the menu).
-
-| N64 | Keyboard | Ganondorf |
-| - | - | - |
-| B | C | Ball of light; keep holding to charge Big Magic |
-| B, B, B | C | **Trident**: two slashes and a stab. **Fists**: Jab, hook, uppercut.  |
-| R | R | Cape guard: blocks hits and swats light back |
-| R + B | R + C | Pound the floor (shockwave). **Fists**: Warlock Punch. |
-| Stick + R | WASD + R | Dash; B during it is a lunging thrust (in the trident stance) |
-| A (held) | X (held) | Sprint, where A has nothing else to do |
-| L | E | Levitate up (also lifts him off the ground) |
-| Z | Z | Levitate down; reaching the ground ends it |
-| L and Z released, in the air | | Hover; the stick moves him |
-| R3 (click the right stick) | | Z-targeting (Z is his levitation) |
-| L3 (click the left stick) | | His organ rises and he plays his theme |
-| C-Left / C-Down / C-Right | Arrow keys | The Dark Arts on those buttons, paid for with magic (Invasion only) |
-| C-Right (held, trident) | Right arrow (held) | Spin the trident overhead; let go to hurl it, and it returns |
-| C-Left (Levitating + Trident Stance) | Left arrow | Shoot a lightning orb downwards beneath Ganondorf that spreads into several lightning rays |
-| C-Right (held 5 seconds, trident) | Right arrow (held) | **Secret technique:** keep spinning and a ring of eight fireballs rises around him; let go and they scatter at the Links as the trident flies |
-| C-Up | Up arrow | First person, through his eyes |
-| START | Space | The Dark Arts menu: put an art on a C-button (Invasion only). Z + START pauses the game |
-| D-Pad Up | T | Laugh, raising the Triforce of Power |
-| D-Pad Down | G | Grab the nearest enemy or NPC; again (or B) to slam them down. With nobody to grab: the Suavemente dance (B stops it; the stick moves him). Its song: `mods/ganondorf_songs/dance.ogg` (credit: Armaguidon) |
-| D-Pad Left | F | Change from four stances in a cycle: **Normal > Dark Aura > Trident > Fists**|
-| D-Pad Right | H | Transform into Ganon, and back (Doesn't work inside regular houses)|
-
-> **Note:** The Dark Arts (the C-button arts and the START menu) are not available in Single Player. Single Player starts you as Ganondorf, with no way to swap back to Link. The trident's moves, the spin, the throw and its secret fireball ring, belong to his trident stance and work in every mode; only in Invasion do they cost magic.
->
-> **Note:** You keep control of Ganondorf during cutscenes. This is on purpose: he is far bigger than Link, so you can move him out of the way if he blocks the camera or stands in front of other characters.
-
-**As Ganon:** B swings his swords, R guards, R + B stomps a shockwave, Z charges, D-Pad Up roars.
-
-Controller buttons follow your mapping in **Settings > Controller**; the keyboard keys are the default layout above.
 
 # Project Overview
 Ship of Harkinian (SOH) is built atop a custom library dubbed libultraship (LUS). Back in the N64 days, there was an SDK distributed to developers named libultra; LUS is designed to mimic the functionality of libultra on modern hardware. In addition, we are dependent on the source code provided by the OOT decompilation project.
