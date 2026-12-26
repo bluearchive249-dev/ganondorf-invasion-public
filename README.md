@@ -7,7 +7,8 @@ together while **one player invades as Ganondorf** to make their playthrough har
 - **The Links** play the game as normal, each in his own colour: Green, Red, Blue, Purple, White or Black. They share
   their progress. **NOTE:** Multiplayer for Invasion gamemode is in its early testing stage, expect bugs, glitches and missing features.
 - **Single Player** The game can be entirely played in single player outside of Invasion using Ganondorf instead of Link. 
-  The only difference is that there are no Dark Arts. 
+  The only difference is that there are no Dark Arts.
+- **New boss** There's a completely new 2-phase boss waiting for you to enjoy at the end of the game (Only available in Single Player mode)
 
 ## How to play
 1. Everyone opens **Network > Anchor** in the menu bar, enters the same **Room ID**, a name, and presses **Enable**.
@@ -56,7 +57,7 @@ climb and grab; the stick to move; START for the menu).
 | D-Pad Up | T | Roars |
 | C-Right | Right arrow | Sword throw |
 
-**As Ganon:** He inherits the traits of Super Armor so he cannot be stunned.
+**As Ganon:** He inherits the traits of Super Armor so he cannot be stunned, aside from one boss.
 
 > **Note:** The Dark Arts (the C-button arts and the START menu) are not available in Single Player. Single Player starts you as Ganondorf, with no way to swap back to Link. The trident's moves, the spin, the throw and its secret fireball ring, belong to his trident stance and work in every mode; only in Invasion do they cost magic.
 >
